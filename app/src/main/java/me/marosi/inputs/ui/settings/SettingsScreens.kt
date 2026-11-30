@@ -127,10 +127,8 @@ fun SettingsScreen(vm: LauncherViewModel, state: LauncherState, system: SystemSt
     val keys = sourceKeys + listOf("reorder", "auto", "disconnected", "tuner", "homebutton", "background", "glass", "clock") +
         (if (system.hasStockHome) listOf("tvhome") else emptyList()) + listOf("tvsettings", "demo", "version")
     val plan = rememberFocusPlan(Screen.Settings.key, vm.focusMemory, keys)
-    val context = LocalContext.current
-    val version = remember {
-        runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty()
-    }
+    val newerVersion by vm.newerVersion.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { vm.checkForUpdate() }
 
     TwoPaneScreen(
         title = stringResource(R.string.settings_title),
@@ -250,8 +248,9 @@ fun SettingsScreen(vm: LauncherViewModel, state: LauncherState, system: SystemSt
         )
         SettingsRow(
             title = stringResource(R.string.version),
-            value = version,
-            onClick = {},
+            subtitle = newerVersion?.let { stringResource(R.string.update_available, it) },
+            value = vm.currentVersion,
+            onClick = { if (newerVersion != null) vm.openUpdate() },
             modifier = plan.item("version"),
         )
     }

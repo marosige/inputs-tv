@@ -96,6 +96,7 @@
     <string name="demo_mode">Demo mode</string>
     <string name="demo_mode_sub">Replace the real inputs with sample devices.</string>
     <string name="tv_settings_sub">Picture, sound, network and everything else.</string>
+    <string name="update_available">Update available: %1$s</string>
     <string name="version">Version</string>
 
     <!-- Source editor -->

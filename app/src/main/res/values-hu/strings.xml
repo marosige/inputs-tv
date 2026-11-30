@@ -96,6 +96,7 @@
     <string name="demo_mode">Demó mód</string>
     <string name="demo_mode_sub">A valódi bemenetek helyett minta eszközöket mutat.</string>
     <string name="tv_settings_sub">Kép, hang, hálózat és minden más.</string>
+    <string name="update_available">Frissítés érhető el: %1$s</string>
     <string name="version">Verzió</string>
 
     <!-- Source editor -->

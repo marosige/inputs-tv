@@ -7,6 +7,7 @@ import me.marosi.inputs.data.InputSwitcher
 import me.marosi.inputs.data.NetworkMonitor
 import me.marosi.inputs.data.SettingsRepository
 import me.marosi.inputs.data.SourceRepository
+import me.marosi.inputs.data.UpdateChecker
 
 class InputsApp : Application() {
     val graph: AppGraph by lazy { AppGraph(this) }
@@ -17,6 +18,7 @@ class AppGraph(context: Context) {
     val sources = SourceRepository(context, settings)
     val switcher = InputSwitcher(context)
     val photos = DailyPhotoRepository(context)
+    val updates = UpdateChecker(context)
     val network = NetworkMonitor(context)
 }
 

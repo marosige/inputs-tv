@@ -39,6 +39,13 @@ class InputSwitcher(context: Context) {
         startFirst(context, Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS), Intent(Settings.ACTION_SETTINGS))
     }
 
+    /** This app's Play Store listing; false when there's no Play Store to open it in. */
+    fun openPlayStoreListing(context: Context): Boolean = startFirst(
+        context,
+        Intent(Intent.ACTION_VIEW, android.net.Uri.parse("market://details?id=${context.packageName}"))
+            .setPackage("com.android.vending"),
+    )
+
     /** "About", where tapping the build number seven times turns on developer options. */
     fun openAboutSettings(context: Context) {
         startFirst(context, Intent(Settings.ACTION_DEVICE_INFO_SETTINGS), Intent(Settings.ACTION_SETTINGS))

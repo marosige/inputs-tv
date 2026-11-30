@@ -133,6 +133,17 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     /** Photo backgrounds can only be picked while online; a chosen one keeps its last photo offline. */
     val isOnline: StateFlow<Boolean> = graph.network.isOnline
 
+    /** A newer version on GitHub, if there is one. */
+    val newerVersion: StateFlow<String?> = graph.updates.newerVersion
+    val currentVersion: String get() = graph.updates.currentVersion
+
+    fun checkForUpdate() = graph.updates.check()
+
+    /** Opens the Play Store listing when the Play Store installed this app; otherwise does nothing. */
+    fun openUpdate() {
+        if (graph.updates.isFromPlayStore) graph.switcher.openPlayStoreListing(getApplication())
+    }
+
     /** Last focused item per screen, so going back restores the focus where the user left it. */
     val focusMemory: MutableMap<String, String> = mutableMapOf()
 

@@ -3,7 +3,7 @@
 
     <!-- To show the TV's IP address in the setup walkthroughs, and to know when photo backgrounds can load. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <!-- Only for the optional photo backgrounds. -->
+    <!-- Only for the optional photo backgrounds and the update check on the Version row. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
     <uses-feature
