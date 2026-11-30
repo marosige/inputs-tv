@@ -19,7 +19,7 @@ class InputSwitcher(context: Context) {
     /** Returns true when the switch request was handed to the system. */
     fun switchTo(context: Context, source: ResolvedSource): Boolean {
         if (DemoSources.isDemo(source.id)) {
-            toast(context, context.getString(R.string.demo_switch_toast, source.name))
+            toast(context, context.getString(R.string.demo_switch_toast, source.name), long = true)
             return true
         }
         val switched = if (source.source.isPassthrough) {
@@ -107,8 +107,8 @@ class InputSwitcher(context: Context) {
         return false
     }
 
-    private fun toast(context: Context, text: String) {
-        Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
+    private fun toast(context: Context, text: String, long: Boolean = false) {
+        Toast.makeText(context, text, if (long) Toast.LENGTH_LONG else Toast.LENGTH_SHORT).show()
     }
 
     private companion object {

@@ -17,7 +17,7 @@
     <string name="empty_body">This TV did not report any HDMI or other external inputs. You can try the launcher with a few sample devices.</string>
     <string name="empty_demo">Show sample devices</string>
     <string name="empty_settings_hint">Turn on demo mode below to try the launcher with sample devices.</string>
-    <string name="demo_switch_toast">Demo mode: would switch to %1$s</string>
+    <string name="demo_switch_toast">Demo mode: this would switch to %1$s. Turn demo mode off in Settings to use your real inputs.</string>
     <string name="switch_failed_toast">Could not switch to %1$s on this TV</string>
 
     <!-- Settings -->

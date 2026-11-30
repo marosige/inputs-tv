@@ -17,7 +17,7 @@
     <string name="empty_body">A TV nem jelzett HDMI- vagy más külső bemenetet. Kipróbálhatod a launchert néhány minta eszközzel.</string>
     <string name="empty_demo">Minta eszközök mutatása</string>
     <string name="empty_settings_hint">Kapcsold be lent a demó módot, hogy minta eszközökkel kipróbáld.</string>
-    <string name="demo_switch_toast">Demó mód: váltás ide: %1$s</string>
+    <string name="demo_switch_toast">Demó mód: most ide váltana: %1$s. A valódi bemenetekhez kapcsold ki a demó módot a beállításokban.</string>
     <string name="switch_failed_toast">Ezen a TV-n nem sikerült váltani ide: %1$s</string>
 
     <!-- Settings -->
