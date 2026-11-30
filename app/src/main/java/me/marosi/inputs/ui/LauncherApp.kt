@@ -14,11 +14,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import me.marosi.inputs.ui.components.ScreenBackground
 import me.marosi.inputs.ui.home.HomeScreen
 import me.marosi.inputs.ui.settings.AdbSetupScreen
 import me.marosi.inputs.ui.settings.AiSetupScreen
 import me.marosi.inputs.ui.settings.AutoSelectScreen
+import me.marosi.inputs.ui.settings.BackgroundPickerScreen
 import me.marosi.inputs.ui.settings.ClockPickerScreen
 import me.marosi.inputs.ui.settings.ColorPickerScreen
 import me.marosi.inputs.ui.settings.DefaultPickerScreen
@@ -30,6 +30,7 @@ import me.marosi.inputs.ui.settings.RenameScreen
 import me.marosi.inputs.ui.settings.ReorderScreen
 import me.marosi.inputs.ui.settings.SettingsScreen
 import me.marosi.inputs.ui.settings.SourceEditScreen
+import me.marosi.inputs.ui.theme.brush
 
 @Composable
 fun LauncherApp(viewModel: LauncherViewModel, onExit: () -> Unit) {
@@ -38,6 +39,8 @@ fun LauncherApp(viewModel: LauncherViewModel, onExit: () -> Unit) {
     val countdown by viewModel.countdown.collectAsStateWithLifecycle()
     val system by viewModel.system.collectAsStateWithLifecycle()
     val homeVisits by viewModel.homeVisits.collectAsStateWithLifecycle()
+    val photo by viewModel.photo.collectAsStateWithLifecycle()
+    val photos by viewModel.photos.collectAsStateWithLifecycle()
     val screen = backStack.last()
 
     BackHandler {
@@ -48,7 +51,7 @@ fun LauncherApp(viewModel: LauncherViewModel, onExit: () -> Unit) {
         }
     }
 
-    Box(modifier = Modifier.fillMaxSize().background(ScreenBackground)) {
+    Box(modifier = Modifier.fillMaxSize().background(state.settings.background.brush())) {
         key(screen.key) {
             val alpha = remember { Animatable(0f) }
             LaunchedEffect(Unit) { alpha.animateTo(1f, tween(220)) }
@@ -57,6 +60,7 @@ fun LauncherApp(viewModel: LauncherViewModel, onExit: () -> Unit) {
                     Screen.Home -> HomeScreen(
                         state = state,
                         countdown = countdown,
+                        photo = photo,
                         homeVisit = homeVisits,
                         focusMemory = viewModel.focusMemory,
                         onSwitch = viewModel::switchTo,
@@ -75,6 +79,7 @@ fun LauncherApp(viewModel: LauncherViewModel, onExit: () -> Unit) {
                     Screen.ClockPicker -> ClockPickerScreen(viewModel, state)
                     Screen.AutoSelect -> AutoSelectScreen(viewModel, state)
                     Screen.HomeButton -> HomeButtonScreen(viewModel, state, system)
+                    Screen.BackgroundPicker -> BackgroundPickerScreen(viewModel, state, photos)
                     Screen.AiSetup -> AiSetupScreen(viewModel)
                     Screen.AdbSetup -> AdbSetupScreen(viewModel)
                 }

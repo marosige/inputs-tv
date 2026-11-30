@@ -34,6 +34,9 @@ data class LauncherSettings(
     val showOnWake: Boolean = false,
     val replaceStockHome: Boolean = false,
     val clockFormat: ClockFormat = ClockFormat.SYSTEM,
+    val background: HomeBackground = HomeBackground.INPUT_COLOR,
+    /** A slight blur on photo backgrounds, so the inputs stand out. */
+    val blurPhoto: Boolean = true,
 ) {
     fun override(id: String): SourceOverride = overrides[id] ?: SourceOverride()
 

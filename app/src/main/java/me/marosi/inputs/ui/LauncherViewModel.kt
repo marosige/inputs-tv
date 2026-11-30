@@ -11,13 +11,19 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import me.marosi.inputs.appGraph
 import me.marosi.inputs.catalog.IconPreset
+import me.marosi.inputs.data.DailyPhoto
 import me.marosi.inputs.model.AutoSelectPolicy
+import me.marosi.inputs.model.HomeBackground
 import me.marosi.inputs.model.LauncherSettings
+import me.marosi.inputs.model.PhotoSource
 import me.marosi.inputs.model.ResolvedSource
 import me.marosi.inputs.model.SourceOrder
 import me.marosi.inputs.model.SourceOverride
 import me.marosi.inputs.model.SourceResolver
 import me.marosi.inputs.model.automatic
+import me.marosi.inputs.model.isPhoto
+import me.marosi.inputs.model.nextRandomPhotoSource
+import me.marosi.inputs.model.photoSource
 import me.marosi.inputs.model.withPreset
 import me.marosi.inputs.service.HomeButtonService
 import me.marosi.inputs.service.HomeGuard
@@ -27,7 +33,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -47,6 +56,7 @@ sealed interface Screen {
     data object DelayPicker : Screen { override val key = "delay" }
     data object ClockPicker : Screen { override val key = "clock" }
     data object AutoSelect : Screen { override val key = "autoselect" }
+    data object BackgroundPicker : Screen { override val key = "background" }
     data object HomeButton : Screen { override val key = "homebutton" }
     data object AiSetup : Screen { override val key = "aisetup" }
     data object AdbSetup : Screen { override val key = "adbsetup" }
@@ -106,6 +116,22 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val _homeVisits = MutableStateFlow(0L)
     val homeVisits: StateFlow<Long> = _homeVisits.asStateFlow()
 
+    /** The source the random background shows; a new one is picked each time Home opens. */
+    private val randomPhotoSource = MutableStateFlow(nextRandomPhotoSource(previous = null, available = emptySet()))
+
+    /** The photo for the chosen background, once it has loaded; null for the plain backgrounds. */
+    val photo: StateFlow<DailyPhoto?> = combine(state.map { it.settings.background }, randomPhotoSource, graph.photos.photos) { background, pick, photos ->
+        background.photoSource(pick)?.let(photos::get)
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /** Every source's last photo, for the previews in the background picker. */
+    val photos: StateFlow<Map<PhotoSource, DailyPhoto>> = graph.photos.photos
+
+    fun loadPhotoPreviews() = graph.photos.loadPreviews()
+
+    /** Photo backgrounds can only be picked while online; a chosen one keeps its last photo offline. */
+    val isOnline: StateFlow<Boolean> = graph.network.isOnline
+
     /** Last focused item per screen, so going back restores the focus where the user left it. */
     val focusMemory: MutableMap<String, String> = mutableMapOf()
 
@@ -124,6 +150,17 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     init {
         viewModelScope.launch {
             state.collect { maybeStartCountdown(it) }
+        }
+        viewModelScope.launch {
+            // Photos change with the day even while the home screen stays open, so this checks every
+            // hour (a refresh does nothing until the day changes). collectLatest stops the loop when
+            // the background changes.
+            state.map { it.settings.background }.distinctUntilChanged().collectLatest { background ->
+                while (background.isPhoto) {
+                    refreshPhoto()
+                    delay(untilNextHour())
+                }
+            }
         }
         application.contentResolver.registerContentObserver(
             Settings.Secure.getUriFor(Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES),
@@ -161,6 +198,10 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         focusMemory.remove(Screen.Home.key)
         autoSelectArmed = true
         graph.sources.refresh()
+        if (state.value.settings.background == HomeBackground.RANDOM_PHOTO) {
+            randomPhotoSource.value = nextRandomPhotoSource(randomPhotoSource.value, graph.photos.photos.value.keys)
+        }
+        refreshPhoto()
         maybeStartCountdown(state.value)
         _homeVisits.value += 1
     }
@@ -230,6 +271,20 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun onResumed() {
         closeSettingsGuide()
         refreshSystemStatus()
+    }
+
+    private fun refreshPhoto() {
+        val background = state.value.settings.background
+        // The random background keeps every source's photo of the day ready, so switching is instant.
+        if (background == HomeBackground.RANDOM_PHOTO) PhotoSource.entries.forEach(graph.photos::refresh)
+        else background.photoSource?.let(graph.photos::refresh)
+    }
+
+    private fun untilNextHour(): Long {
+        val now = java.time.LocalDateTime.now()
+        val next = now.truncatedTo(java.time.temporal.ChronoUnit.HOURS).plusHours(1)
+        // A few seconds late, so the new hour has surely started.
+        return java.time.Duration.between(now, next).toMillis() + 5_000
     }
 
     fun openHomeAppSettings() = graph.switcher.openHomeAppSettings(getApplication())

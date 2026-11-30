@@ -1,6 +1,7 @@
 package me.marosi.inputs.data
 
 import me.marosi.inputs.model.ClockFormat
+import me.marosi.inputs.model.HomeBackground
 import me.marosi.inputs.model.LauncherSettings
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -26,5 +27,15 @@ class SettingsJsonTest {
         val settings = decode("""{"clockFormat":"H36","autoSelectSeconds":5}""")
         assertEquals(ClockFormat.SYSTEM, settings.clockFormat)
         assertEquals(5, settings.autoSelectSeconds)
+    }
+
+    @Test
+    fun `settings saved before the background option get the input-color background`() {
+        assertEquals(HomeBackground.INPUT_COLOR, decode("""{"autoSelectEnabled":true}""").background)
+    }
+
+    @Test
+    fun `an unknown background falls back to the input-color background`() {
+        assertEquals(HomeBackground.INPUT_COLOR, decode("""{"background":"CHECKERBOARD"}""").background)
     }
 }

@@ -45,7 +45,6 @@ import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -159,8 +158,6 @@ fun rememberFocusPlan(
 // endregion
 
 // region Layout
-
-val ScreenBackground: Brush = Brush.verticalGradient(listOf(LauncherColors.BackgroundTop, LauncherColors.BackgroundBottom))
 
 /** tvOS-style settings layout: a hero and title on the left, a scrolling list on the right. */
 @Composable
@@ -330,10 +327,12 @@ fun CheckRow(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     leading: (@Composable () -> Unit)? = null,
+    enabled: Boolean = true,
 ) {
     SettingsRow(
         title = title,
         subtitle = subtitle,
+        enabled = enabled,
         onClick = onClick,
         modifier = modifier,
         leading = leading,

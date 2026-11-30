@@ -148,4 +148,5 @@ class DeviceMatcherTest {
         val categoryOrder = DeviceCatalog.presets.map { it.category.ordinal }
         assertEquals(categoryOrder.sorted(), categoryOrder)
     }
+
 }

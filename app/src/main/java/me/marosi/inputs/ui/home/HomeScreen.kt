@@ -4,6 +4,8 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -17,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -31,15 +34,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.BlurredEdgeTreatment
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.ClickableSurfaceDefaults
@@ -48,13 +55,17 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import me.marosi.inputs.R
+import me.marosi.inputs.data.DailyPhoto
 import me.marosi.inputs.model.Appearance
 import me.marosi.inputs.model.AutoSelectPolicy
 import me.marosi.inputs.model.ClockFormat
 import me.marosi.inputs.model.ConnectionState
 import me.marosi.inputs.model.Glyph
+import me.marosi.inputs.model.HomeBackground
 import me.marosi.inputs.model.Palette
+import me.marosi.inputs.model.PhotoSource
 import me.marosi.inputs.model.ResolvedSource
+import me.marosi.inputs.model.isPhoto
 import me.marosi.inputs.ui.Countdown
 import me.marosi.inputs.ui.LauncherState
 import me.marosi.inputs.ui.components.AvatarTile
@@ -78,6 +89,7 @@ private const val KEY_DEMO = "action:demo"
 fun HomeScreen(
     state: LauncherState,
     countdown: Countdown?,
+    photo: DailyPhoto?,
     homeVisit: Long,
     focusMemory: MutableMap<String, String>,
     onSwitch: (ResolvedSource) -> Unit,
@@ -103,7 +115,9 @@ fun HomeScreen(
     var focusedId by remember { mutableStateOf<String?>(null) }
     val focusedPalette = sources.firstOrNull { it.id == focusedId }?.appearance?.palette
     val glow by animateColorAsState(
-        targetValue = focusedPalette?.topColor?.copy(alpha = 0.16f) ?: Color.Transparent,
+        targetValue = focusedPalette?.topColor?.copy(alpha = 0.16f)
+            ?.takeIf { state.settings.background == HomeBackground.INPUT_COLOR }
+            ?: Color.Transparent,
         animationSpec = tween(700),
         label = "ambientGlow",
     )
@@ -121,6 +135,10 @@ fun HomeScreen(
                 )
             },
     ) {
+        // The layout already makes room for the caption while the photo is still loading.
+        val isPhotoBackground = state.settings.background.isPhoto
+        if (photo != null) PhotoBackground(photo, blurred = state.settings.blurPhoto)
+
         Clock(state.settings.clockFormat, Modifier.align(Alignment.TopEnd).padding(top = 32.dp, end = 52.dp))
 
         Column(modifier = Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -138,7 +156,19 @@ fun HomeScreen(
                     )
                 }
             }
-            SettingsAction(onClick = onOpenSettings, modifier = plan.item(KEY_SETTINGS))
+            if (isPhotoBackground) {
+                // The photo's title takes the bottom-left corner, so Settings moves to the right.
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 52.dp),
+                    verticalAlignment = Alignment.Bottom,
+                ) {
+                    Box(Modifier.weight(1f)) { if (photo != null) PhotoCaption(photo) }
+                    Spacer(Modifier.width(32.dp))
+                    SettingsAction(onClick = onOpenSettings, modifier = plan.item(KEY_SETTINGS))
+                }
+            } else {
+                SettingsAction(onClick = onOpenSettings, modifier = plan.item(KEY_SETTINGS))
+            }
             Spacer(Modifier.height(24.dp))
         }
     }
@@ -298,6 +328,67 @@ private fun SettingsAction(onClick: () -> Unit, modifier: Modifier = Modifier) {
         }
     }
 }
+
+@Composable
+private fun PhotoBackground(photo: DailyPhoto, blurred: Boolean) {
+    Image(
+        bitmap = photo.image,
+        contentDescription = null,
+        contentScale = ContentScale.Crop,
+        // Blur needs Android 12; older TVs show the photo sharp, with the same shade on top.
+        modifier = Modifier
+            .fillMaxSize()
+            .then(if (blurred) Modifier.blur(PHOTO_BLUR, BlurredEdgeTreatment.Rectangle) else Modifier),
+    )
+    // Darker at the top (clock), lighter in the middle, darkest at the bottom (title and Settings).
+    // Bright photos (snow, sky) still need enough shade for the white labels under the inputs.
+    Box(
+        modifier = Modifier.fillMaxSize().background(
+            Brush.verticalGradient(
+                0f to Color.Black.copy(alpha = 0.55f),
+                0.3f to Color.Black.copy(alpha = 0.4f),
+                0.65f to Color.Black.copy(alpha = 0.5f),
+                1f to Color.Black.copy(alpha = 0.85f),
+            ),
+        ),
+    )
+}
+
+private val PHOTO_BLUR = 6.dp
+
+@Composable
+private fun PhotoCaption(photo: DailyPhoto) {
+    Column {
+        Text(
+            text = photo.title,
+            style = MaterialTheme.typography.titleMedium,
+            color = LauncherColors.TextPrimary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            text = photoCreditLine(photo.credit, photoSourceName(photo.source)),
+            style = MaterialTheme.typography.bodySmall,
+            color = LauncherColors.TextSecondary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+/** "© Who · Source", without repeating the source when the credit is only its name ("NASA"). */
+internal fun photoCreditLine(credit: String, sourceName: String): String =
+    if (credit.isBlank() || sourceName.contains(credit, ignoreCase = true)) sourceName else "$credit · $sourceName"
+
+@Composable
+internal fun photoSourceName(source: PhotoSource): String = stringResource(
+    when (source) {
+        PhotoSource.BING -> R.string.photo_source_bing
+        PhotoSource.WIKIMEDIA -> R.string.photo_source_wikimedia
+        PhotoSource.NASA -> R.string.photo_source_nasa
+        PhotoSource.EARTH_VIEW -> R.string.photo_source_earth_view
+    },
+)
 
 @Composable
 private fun Clock(clockFormat: ClockFormat, modifier: Modifier = Modifier) {

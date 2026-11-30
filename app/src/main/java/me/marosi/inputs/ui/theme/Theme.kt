@@ -1,6 +1,7 @@
 package me.marosi.inputs.ui.theme
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -8,6 +9,18 @@ import androidx.compose.ui.unit.sp
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Typography
 import androidx.tv.material3.darkColorScheme
+import me.marosi.inputs.model.HomeBackground
+
+/**
+ * Top and bottom of the gradient for each background. The input-colour and photo backgrounds use
+ * graphite wherever the photo isn't shown (settings, or before the first photo has loaded).
+ */
+fun HomeBackground.gradientColors(): Pair<Color, Color> = when (this) {
+    HomeBackground.INPUT_COLOR, HomeBackground.RANDOM_PHOTO, HomeBackground.BING_DAILY, HomeBackground.WIKIMEDIA_DAILY,
+    HomeBackground.NASA_DAILY, HomeBackground.EARTH_VIEW_DAILY -> LauncherColors.BackgroundTop to LauncherColors.BackgroundBottom
+}
+
+fun HomeBackground.brush(): Brush = gradientColors().let { (top, bottom) -> Brush.verticalGradient(listOf(top, bottom)) }
 
 object LauncherColors {
     val BackgroundTop = Color(0xFF15161B)

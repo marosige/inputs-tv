@@ -2,7 +2,9 @@ package me.marosi.inputs
 
 import android.app.Application
 import android.content.Context
+import me.marosi.inputs.data.DailyPhotoRepository
 import me.marosi.inputs.data.InputSwitcher
+import me.marosi.inputs.data.NetworkMonitor
 import me.marosi.inputs.data.SettingsRepository
 import me.marosi.inputs.data.SourceRepository
 
@@ -14,6 +16,8 @@ class AppGraph(context: Context) {
     val settings = SettingsRepository(context)
     val sources = SourceRepository(context, settings)
     val switcher = InputSwitcher(context)
+    val photos = DailyPhotoRepository(context)
+    val network = NetworkMonitor(context)
 }
 
 val Context.appGraph: AppGraph get() = (applicationContext as InputsApp).graph

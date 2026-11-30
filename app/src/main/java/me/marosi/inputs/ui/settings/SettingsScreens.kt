@@ -3,6 +3,7 @@ package me.marosi.inputs.ui.settings
 import android.content.Context
 import android.net.ConnectivityManager
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -28,10 +29,12 @@ import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -52,6 +55,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
@@ -60,6 +64,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -69,12 +74,17 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import me.marosi.inputs.R
 import me.marosi.inputs.catalog.DeviceCatalog
+import me.marosi.inputs.data.DailyPhoto
 import me.marosi.inputs.model.ClockFormat
 import me.marosi.inputs.model.ConnectionState
 import me.marosi.inputs.model.DeviceChoice
+import me.marosi.inputs.model.HomeBackground
 import me.marosi.inputs.model.LauncherSettings
 import me.marosi.inputs.model.Palette
+import me.marosi.inputs.model.PhotoSource
 import me.marosi.inputs.model.ResolvedSource
+import me.marosi.inputs.model.isPhoto
+import me.marosi.inputs.model.photoSource
 import me.marosi.inputs.ui.LauncherState
 import me.marosi.inputs.ui.LauncherViewModel
 import me.marosi.inputs.ui.Screen
@@ -93,6 +103,7 @@ import me.marosi.inputs.ui.icons.SourceAvatar
 import me.marosi.inputs.ui.icons.bottomColor
 import me.marosi.inputs.ui.icons.topColor
 import me.marosi.inputs.ui.theme.LauncherColors
+import me.marosi.inputs.ui.theme.brush
 import kotlinx.coroutines.delay
 import java.net.Inet4Address
 import java.util.Date
@@ -107,7 +118,7 @@ import java.util.Date
 fun SettingsScreen(vm: LauncherViewModel, state: LauncherState, system: SystemStatus) {
     val settings = state.settings
     val sourceKeys = state.all.map { "source:${it.id}" }
-    val keys = sourceKeys + listOf("reorder", "auto", "disconnected", "tuner", "homebutton", "clock") +
+    val keys = sourceKeys + listOf("reorder", "auto", "disconnected", "tuner", "homebutton", "background", "clock") +
         (if (system.hasStockHome) listOf("tvhome") else emptyList()) + listOf("tvsettings", "demo", "version")
     val plan = rememberFocusPlan(Screen.Settings.key, vm.focusMemory, keys)
     val context = LocalContext.current
@@ -182,6 +193,13 @@ fun SettingsScreen(vm: LauncherViewModel, state: LauncherState, system: SystemSt
             showChevron = true,
             onClick = { vm.navigate(Screen.HomeButton) },
             modifier = plan.item("homebutton"),
+        )
+        SettingsRow(
+            title = stringResource(R.string.background),
+            value = backgroundName(settings.background),
+            showChevron = true,
+            onClick = { vm.navigate(Screen.BackgroundPicker) },
+            modifier = plan.item("background"),
         )
         SettingsRow(
             title = stringResource(R.string.clock_format),
@@ -272,6 +290,103 @@ fun AutoSelectScreen(vm: LauncherViewModel, state: LauncherState) {
         )
     }
 }
+
+@Composable
+fun BackgroundPickerScreen(vm: LauncherViewModel, state: LauncherState, photos: Map<PhotoSource, DailyPhoto>) {
+    val current = state.settings.background
+    val isOnline by vm.isOnline.collectAsStateWithLifecycle()
+    // Also when the connection comes back, so sources that never had a photo get one.
+    LaunchedEffect(isOnline) { vm.loadPhotoPreviews() }
+    // The default on its own, then the photos (NASA last: its pictures suit a TV the least often).
+    val photoBackgrounds = listOf(
+        HomeBackground.RANDOM_PHOTO,
+        HomeBackground.BING_DAILY,
+        HomeBackground.WIKIMEDIA_DAILY,
+        HomeBackground.EARTH_VIEW_DAILY,
+        HomeBackground.NASA_DAILY,
+    )
+    val keys = listOf(HomeBackground.INPUT_COLOR.name) + (if (isOnline) photoBackgrounds.map { it.name } else emptyList()) + "blur"
+    val plan = rememberFocusPlan(Screen.BackgroundPicker.key, vm.focusMemory, keys, fallback = current.name)
+
+    TwoPaneScreen(
+        title = stringResource(R.string.background),
+        description = stringResource(R.string.background_description),
+        hero = { BackgroundSwatch(current, photos, size = 150.dp) },
+    ) {
+        @Composable
+        fun option(background: HomeBackground, enabled: Boolean = true) {
+            CheckRow(
+                enabled = enabled,
+                title = backgroundName(background),
+                subtitle = when (background) {
+                    HomeBackground.INPUT_COLOR -> stringResource(R.string.bg_input_color_sub)
+                    HomeBackground.RANDOM_PHOTO -> stringResource(R.string.bg_random_sub)
+                    HomeBackground.BING_DAILY -> stringResource(R.string.bg_bing_sub)
+                    HomeBackground.WIKIMEDIA_DAILY -> stringResource(R.string.bg_wikimedia_sub)
+                    HomeBackground.NASA_DAILY -> stringResource(R.string.bg_photo_sub)
+                    HomeBackground.EARTH_VIEW_DAILY -> stringResource(R.string.bg_earth_view_sub)
+                    else -> null
+                },
+                checked = background == current,
+                leading = { BackgroundSwatch(background, photos, size = 36.dp) },
+                onClick = {
+                    vm.updateSettings { it.copy(background = background) }
+                    vm.back()
+                },
+                modifier = plan.item(background.name),
+            )
+        }
+        option(HomeBackground.INPUT_COLOR)
+        SectionHeader(stringResource(if (isOnline) R.string.background_photos else R.string.background_photos_offline))
+        photoBackgrounds.forEach { option(it, enabled = isOnline) }
+        ToggleRow(
+            title = stringResource(R.string.blur_photo),
+            subtitle = stringResource(R.string.blur_photo_sub),
+            checked = state.settings.blurPhoto,
+            onCheckedChange = { checked -> vm.updateSettings { it.copy(blurPhoto = checked) } },
+            modifier = plan.item("blur"),
+        )
+    }
+}
+
+/** A round preview: the gradient, or for a photo background its photo once it has loaded. */
+@Composable
+private fun BackgroundSwatch(background: HomeBackground, photos: Map<PhotoSource, DailyPhoto>, size: Dp) {
+    val shape = CircleShape
+    val modifier = Modifier.size(size).clip(shape).border(1.dp, Color.White.copy(alpha = 0.18f), shape)
+    // The random background shows no particular photo, so its swatch is just the icon.
+    val photo = background.photoSource?.let(photos::get)
+    if (photo != null) {
+        Image(bitmap = photo.image, contentDescription = null, contentScale = ContentScale.Crop, modifier = modifier)
+    } else {
+        Box(modifier = modifier.background(background.brush()), contentAlignment = Alignment.Center) {
+            if (background == HomeBackground.INPUT_COLOR) {
+                Box(
+                    Modifier.fillMaxSize().background(
+                        Brush.radialGradient(listOf(Palette.MIDNIGHT.topColor.copy(alpha = 0.55f), Color.Transparent)),
+                    ),
+                )
+            }
+            if (background == HomeBackground.RANDOM_PHOTO) {
+                Icon(Icons.Filled.Refresh, contentDescription = null, tint = Color.White, modifier = Modifier.size(size * 0.45f))
+            } else if (background.isPhoto) {
+                Icon(Icons.Filled.Star, contentDescription = null, tint = Color.White, modifier = Modifier.size(size * 0.45f))
+            }
+        }
+    }
+}
+
+@Composable
+private fun backgroundName(background: HomeBackground): String = stringResource(
+    when (background) {
+        HomeBackground.INPUT_COLOR -> R.string.bg_input_color
+        HomeBackground.RANDOM_PHOTO -> R.string.bg_random
+        HomeBackground.BING_DAILY -> R.string.bg_bing
+        HomeBackground.WIKIMEDIA_DAILY -> R.string.bg_wikimedia
+        HomeBackground.NASA_DAILY -> R.string.bg_photo
+        HomeBackground.EARTH_VIEW_DAILY -> R.string.bg_earth_view
+    },
+)
 
 /** Turning auto-select on without a default picks the most sensible one, so it works right away. */
 private fun LauncherSettings.withAutoSelect(enabled: Boolean, state: LauncherState): LauncherSettings {
