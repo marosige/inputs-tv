@@ -893,17 +893,24 @@ fun ClockPickerScreen(vm: LauncherViewModel, state: LauncherState) {
     val keys = ClockFormat.entries.map { it.name }
     val plan = rememberFocusPlan(Screen.ClockPicker.key, vm.focusMemory, keys, fallback = current.name)
     val context = LocalContext.current
-    val now = remember { Date() }
+    // Ticks while the screen is open, so the examples always show the current time.
+    var now by remember { mutableStateOf(Date()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(1_000)
+            now = Date()
+        }
+    }
 
     TwoPaneScreen(
         title = stringResource(R.string.clock_format),
         description = stringResource(R.string.clock_description),
-        hero = { HeroText(clockFormatter(context, current).format(now), fontSize = 30.sp) },
+        hero = { HeroText(if (current == ClockFormat.OFF) "–" else clockFormatter(context, current).format(now), fontSize = 30.sp) },
     ) {
         ClockFormat.entries.forEach { format ->
             CheckRow(
                 title = clockFormatName(format),
-                subtitle = clockFormatter(context, format).format(now),
+                subtitle = if (format == ClockFormat.OFF) null else clockFormatter(context, format).format(now),
                 checked = format == current,
                 onClick = {
                     vm.updateSettings { it.copy(clockFormat = format) }
@@ -921,6 +928,7 @@ private fun clockFormatName(format: ClockFormat): String = stringResource(
         ClockFormat.SYSTEM -> R.string.clock_system
         ClockFormat.H12 -> R.string.clock_12h
         ClockFormat.H24 -> R.string.clock_24h
+        ClockFormat.OFF -> R.string.clock_off
     },
 )
 

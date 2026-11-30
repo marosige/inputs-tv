@@ -13,9 +13,9 @@ data class SourceOverride(
     val isEmpty: Boolean get() = this == SourceOverride()
 }
 
-/** How the clock on the home screen shows the time. */
+/** How the clock on the home screen shows the time, or OFF for no clock. */
 @Serializable
-enum class ClockFormat { SYSTEM, H12, H24 }
+enum class ClockFormat { SYSTEM, H12, H24, OFF }
 
 @Serializable
 data class LauncherSettings(

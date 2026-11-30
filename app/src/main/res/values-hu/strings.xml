@@ -47,6 +47,7 @@
     <string name="clock_system">Rendszerbeállítás szerint</string>
     <string name="clock_12h">12 órás (de./du.)</string>
     <string name="clock_24h">24 órás</string>
+    <string name="clock_off">Ki (nincs óra)</string>
     <string name="clock_description">Hogyan jelenjen meg az idő a főoldal jobb felső sarkában.</string>
     <string name="home_button">Távirányító gombjai</string>
     <string name="section_more">Egyéb</string>

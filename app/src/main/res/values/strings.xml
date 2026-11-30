@@ -47,6 +47,7 @@
     <string name="clock_system">System default</string>
     <string name="clock_12h">12-hour (AM/PM)</string>
     <string name="clock_24h">24-hour</string>
+    <string name="clock_off">Off (no clock)</string>
     <string name="clock_description">How the time in the top corner of the home screen is shown.</string>
     <string name="home_button">Remote buttons</string>
     <string name="section_more">More</string>

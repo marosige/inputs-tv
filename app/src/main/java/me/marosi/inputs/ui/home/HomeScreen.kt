@@ -141,7 +141,9 @@ fun HomeScreen(
         if (background.isPattern) PatternBackground(background, Modifier.fillMaxSize())
         if (photo != null) PhotoBackground(photo, blurred = state.settings.blurPhoto)
 
-        Clock(state.settings.clockFormat, Modifier.align(Alignment.TopEnd).padding(top = 32.dp, end = 52.dp))
+        if (state.settings.clockFormat != ClockFormat.OFF) {
+            Clock(state.settings.clockFormat, Modifier.align(Alignment.TopEnd).padding(top = 32.dp, end = 52.dp))
+        }
 
         Column(modifier = Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
             Spacer(Modifier.height(24.dp))

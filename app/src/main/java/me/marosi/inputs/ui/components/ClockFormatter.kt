@@ -9,7 +9,7 @@ import java.text.SimpleDateFormat
 fun clockFormatter(context: Context, format: ClockFormat): java.text.DateFormat {
     val locale = context.resources.configuration.locales[0]
     val uses24Hour = when (format) {
-        ClockFormat.SYSTEM -> DateFormat.is24HourFormat(context)
+        ClockFormat.SYSTEM, ClockFormat.OFF -> DateFormat.is24HourFormat(context)
         ClockFormat.H12 -> false
         ClockFormat.H24 -> true
     }
