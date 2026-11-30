@@ -9,9 +9,10 @@
     <string name="status_standby">Készenlét</string>
     <string name="status_disconnected">Nincs csatlakoztatva</string>
     <string name="status_unknown">Bemenet</string>
-    <string name="action_tv_home">TV főoldal</string>
     <string name="action_tv_settings">TV beállítások</string>
-    <string name="action_customise">Testreszabás</string>
+    <string name="action_settings">Beállítások</string>
+    <string name="action_show_tv_home">TV főoldal megnyitása</string>
+    <string name="show_tv_home_sub">A TV saját kezdőképernyője az appokkal. A Home hosszú megnyomása is ezt nyitja meg.</string>
     <string name="empty_title">Nincs bemenet</string>
     <string name="empty_body">A TV nem jelzett HDMI- vagy más külső bemenetet. Kipróbálhatod a launchert néhány minta eszközzel.</string>
     <string name="empty_demo">Minta eszközök mutatása</string>
@@ -35,7 +36,6 @@
     <string name="auto_only_connected_sub">Nincs visszaszámlálás, ha a TV szerint az eszköz ki van kapcsolva vagy nincs csatlakoztatva.</string>
     <string name="none">Nincs</string>
     <string name="seconds_value">%d mp</string>
-    <string name="section_home">Főoldal</string>
     <string name="show_disconnected">Üres bemenetek mutatása</string>
     <string name="show_disconnected_sub">Azokat a bemeneteket is mutatja (halványan), amelyekre nincs semmi kötve.</string>
     <string name="show_tuner">TV-tuner bemenetek mutatása</string>
@@ -49,8 +49,8 @@
     <string name="home_button_active">Beállítva</string>
     <string name="home_button_inactive">Nincs beállítva</string>
     <string name="section_more">Egyéb</string>
-    <string name="icon_pack">Ikoncsomag</string>
-    <string name="icon_pack_sub">Az összes beépített eszközikon.</string>
+    <string name="section_options">Lehetőségek</string>
+    <string name="section_tv">TV</string>
     <string name="demo_mode">Demó mód</string>
     <string name="demo_mode_sub">A valódi bemenetek helyett minta eszközöket mutat.</string>
     <string name="tv_settings_sub">Kép, hang, hálózat és minden más.</string>
@@ -100,7 +100,7 @@
     <string name="category_computer">Számítógépek</string>
     <string name="category_other">Általános</string>
 
-    <!-- Home button -->
+    <!-- Remote buttons -->
     <string name="hb_description">A távirányító Home gombja ezt a launchert nyissa meg.</string>
     <string name="hb_default_home">Alapértelmezett főoldal app</string>
     <string name="hb_default_home_sub">Azokon a TV-ken működik, ahol cserélhető a főoldal app. Sok Google TV-n nem.</string>

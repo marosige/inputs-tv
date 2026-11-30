@@ -4,9 +4,8 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -22,8 +21,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -39,7 +36,6 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -61,12 +57,13 @@ import me.marosi.inputs.model.Palette
 import me.marosi.inputs.model.ResolvedSource
 import me.marosi.inputs.ui.Countdown
 import me.marosi.inputs.ui.LauncherState
-import me.marosi.inputs.ui.SystemStatus
 import me.marosi.inputs.ui.components.AvatarTile
 import me.marosi.inputs.ui.components.FocusPlan
 import me.marosi.inputs.ui.components.PillButton
 import me.marosi.inputs.ui.components.clockFormatter
 import me.marosi.inputs.ui.components.rememberFocusPlan
+import me.marosi.inputs.ui.components.rememberFocusedState
+import me.marosi.inputs.ui.components.trackFocus
 import me.marosi.inputs.ui.icons.SourceAvatar
 import me.marosi.inputs.ui.icons.topColor
 import me.marosi.inputs.ui.theme.LauncherColors
@@ -74,31 +71,24 @@ import kotlinx.coroutines.delay
 import java.util.Date
 import kotlin.math.ceil
 
-private const val KEY_TV_HOME = "action:tv_home"
-private const val KEY_TV_SETTINGS = "action:tv_settings"
-private const val KEY_CUSTOMISE = "action:customise"
+private const val KEY_SETTINGS = "action:settings"
 private const val KEY_DEMO = "action:demo"
 
 @Composable
 fun HomeScreen(
     state: LauncherState,
     countdown: Countdown?,
-    system: SystemStatus,
     homeVisit: Long,
     focusMemory: MutableMap<String, String>,
     onSwitch: (ResolvedSource) -> Unit,
     onOpenSettings: () -> Unit,
-    onOpenTvSettings: () -> Unit,
-    onOpenStockHome: () -> Unit,
     onEnableDemo: () -> Unit,
 ) {
     val sources = state.home
     val isEmpty = state.loaded && sources.isEmpty()
     val actionKeys = buildList {
         if (isEmpty) add(KEY_DEMO)
-        if (system.hasStockHome) add(KEY_TV_HOME)
-        add(KEY_TV_SETTINGS)
-        add(KEY_CUSTOMISE)
+        add(KEY_SETTINGS)
     }
     val keys = if (state.loaded) sources.map { it.id } + actionKeys else emptyList()
     val preferred = countdown?.targetId ?: AutoSelectPolicy.initialFocus(sources, state.settings)?.id ?: actionKeys.first()
@@ -148,13 +138,7 @@ fun HomeScreen(
                     )
                 }
             }
-            SmallActions(
-                plan = plan,
-                showTvHome = system.hasStockHome,
-                onOpenStockHome = onOpenStockHome,
-                onOpenTvSettings = onOpenTvSettings,
-                onOpenSettings = onOpenSettings,
-            )
+            SettingsAction(onClick = onOpenSettings, modifier = plan.item(KEY_SETTINGS))
             Spacer(Modifier.height(24.dp))
         }
     }
@@ -276,54 +260,42 @@ private fun EmptyState(plan: FocusPlan, onEnableDemo: () -> Unit, modifier: Modi
     }
 }
 
+/**
+ * The one small action under the sources. TV settings and the TV's own home screen are reached from
+ * Settings (and the latter also by long-pressing Home), so they don't compete with the sources here.
+ */
 @Composable
-private fun SmallActions(
-    plan: FocusPlan,
-    showTvHome: Boolean,
-    onOpenStockHome: () -> Unit,
-    onOpenTvSettings: () -> Unit,
-    onOpenSettings: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(28.dp)) {
-        if (showTvHome) {
-            SmallAction(Icons.Filled.Home, stringResource(R.string.action_tv_home), onOpenStockHome, plan.item(KEY_TV_HOME))
-        }
-        SmallAction(Icons.Filled.Settings, stringResource(R.string.action_tv_settings), onOpenTvSettings, plan.item(KEY_TV_SETTINGS))
-        SmallAction(Icons.Filled.Edit, stringResource(R.string.action_customise), onOpenSettings, plan.item(KEY_CUSTOMISE))
-    }
-}
-
-@Composable
-private fun SmallAction(icon: ImageVector, label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun SettingsAction(onClick: () -> Unit, modifier: Modifier = Modifier) {
     val interactionSource = remember { MutableInteractionSource() }
-    val focused by interactionSource.collectIsFocusedAsState()
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Surface(
-            onClick = onClick,
-            modifier = modifier.size(40.dp),
-            interactionSource = interactionSource,
-            shape = ClickableSurfaceDefaults.shape(CircleShape),
-            scale = ClickableSurfaceDefaults.scale(focusedScale = 1.15f),
-            colors = ClickableSurfaceDefaults.colors(
-                containerColor = Color.White.copy(alpha = 0.08f),
-                contentColor = LauncherColors.TextSecondary,
-                focusedContainerColor = LauncherColors.RowFocused,
-                focusedContentColor = LauncherColors.RowFocusedText,
-                pressedContainerColor = LauncherColors.RowFocused,
-                pressedContentColor = LauncherColors.RowFocusedText,
-            ),
+    val focusedState = rememberFocusedState(interactionSource)
+    val focused = focusedState.value
+    Surface(
+        onClick = onClick,
+        modifier = modifier.trackFocus(focusedState),
+        interactionSource = interactionSource,
+        shape = ClickableSurfaceDefaults.shape(CircleShape),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.08f),
+        colors = ClickableSurfaceDefaults.colors(
+            containerColor = if (focused) LauncherColors.RowFocused else Color.White.copy(alpha = 0.08f),
+            contentColor = if (focused) LauncherColors.RowFocusedText else LauncherColors.TextTertiary,
+            focusedContainerColor = LauncherColors.RowFocused,
+            focusedContentColor = LauncherColors.RowFocusedText,
+            pressedContainerColor = LauncherColors.RowFocused,
+            pressedContentColor = LauncherColors.RowFocusedText,
+        ),
+    ) {
+        Row(
+            modifier = Modifier.padding(start = 14.dp, end = 18.dp, top = 8.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Icon(icon, contentDescription = label, modifier = Modifier.size(20.dp))
-            }
+            Icon(Icons.Filled.Settings, contentDescription = null, modifier = Modifier.size(18.dp))
+            Text(
+                text = stringResource(R.string.action_settings),
+                style = MaterialTheme.typography.labelLarge,
+                color = if (focused) LauncherColors.RowFocusedText else LauncherColors.TextSecondary,
+            )
         }
-        Spacer(Modifier.height(6.dp))
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium,
-            color = if (focused) LauncherColors.TextPrimary else LauncherColors.TextTertiary,
-        )
     }
 }
 

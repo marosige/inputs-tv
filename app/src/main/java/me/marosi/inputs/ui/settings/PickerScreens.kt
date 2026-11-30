@@ -1,8 +1,8 @@
 package me.marosi.inputs.ui.settings
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -125,16 +125,15 @@ private fun categoryName(category: DeviceCategory): String = stringResource(
 private data class NamePrompt(val appearance: Appearance, val name: String, val clearsCustomName: Boolean)
 
 /**
- * Picks an icon for source [id], or shows the whole icon pack when [id] is null. After a pick, offers
- * the device's name so it does not have to be typed with the remote.
+ * Picks an icon for source [id]. After a pick, offers the device's name so it does not have to be
+ * typed with the remote.
  */
 @Composable
-fun IconPickerScreen(vm: LauncherViewModel, state: LauncherState, id: String?) {
-    val source = id?.let(state::source)
-    val isGallery = source == null
+fun IconPickerScreen(vm: LauncherViewModel, state: LauncherState, id: String) {
+    // The input can disappear while this is open (for example when demo mode is turned off).
+    val source = state.source(id) ?: return
     val presets = DeviceCatalog.presets
     val selectedKey = when {
-        source == null -> null
         !source.hasCustomIcon -> KEY_AUTOMATIC
         else -> {
             val sameIcon = presets.filter { it.glyph == source.appearance.glyph && it.palette == source.appearance.palette }
@@ -142,7 +141,7 @@ fun IconPickerScreen(vm: LauncherViewModel, state: LauncherState, id: String?) {
             (sameIconAndName ?: sameIcon.firstOrNull())?.id
         }
     }
-    val keys = (if (isGallery) emptyList() else listOf(KEY_AUTOMATIC)) + presets.map { it.id }
+    val keys = listOf(KEY_AUTOMATIC) + presets.map { it.id }
     val plan = rememberFocusPlan(Screen.IconPicker(id).key, vm.focusMemory, keys, fallback = selectedKey)
     val tileSize = 72.dp
     val labelWidth = 128.dp
@@ -150,35 +149,33 @@ fun IconPickerScreen(vm: LauncherViewModel, state: LauncherState, id: String?) {
     var namePrompt by remember { mutableStateOf<NamePrompt?>(null) }
 
     fun offerNameOrLeave(appearance: Appearance, offeredName: String?) {
-        val detectedName = source?.detectedName
+        val detectedName = source.detectedName
         namePrompt = offeredName?.let { NamePrompt(appearance, it, clearsCustomName = it == detectedName) }
         if (offeredName == null) vm.back()
     }
 
     GridScreen(
-        title = if (source == null) stringResource(R.string.icon_pack) else stringResource(R.string.icons_title_for, source.name),
+        title = stringResource(R.string.icons_title_for, source.name),
         description = stringResource(R.string.icon_pack_description),
-        preview = source?.let { { SourceAvatar(it.appearance, it.name, 72.dp) } },
+        preview = { SourceAvatar(source.appearance, source.name, 72.dp) },
     ) {
-        if (source != null) {
-            SectionHeader(stringResource(R.string.automatic))
-            TileGrid {
-                AvatarTile(
-                    appearance = source.detectedAppearance,
-                    name = source.name,
-                    avatarSize = tileSize,
-                    label = source.detectedName,
-                    labelWidth = labelWidth,
-                    labelStyle = labelStyle,
-                    labelMaxLines = 2,
-                    selected = selectedKey == KEY_AUTOMATIC,
-                    onClick = {
-                        vm.setIcon(source.id, null, null)
-                        offerNameOrLeave(source.detectedAppearance, IconPreset.offerName(source.detectedName, source.name))
-                    },
-                    modifier = plan.item(KEY_AUTOMATIC),
-                )
-            }
+        SectionHeader(stringResource(R.string.automatic))
+        TileGrid {
+            AvatarTile(
+                appearance = source.detectedAppearance,
+                name = source.name,
+                avatarSize = tileSize,
+                label = source.detectedName,
+                labelWidth = labelWidth,
+                labelStyle = labelStyle,
+                labelMaxLines = 2,
+                selected = selectedKey == KEY_AUTOMATIC,
+                onClick = {
+                    vm.setIcon(source.id, null, null)
+                    offerNameOrLeave(source.detectedAppearance, IconPreset.offerName(source.detectedName, source.name))
+                },
+                modifier = plan.item(KEY_AUTOMATIC),
+            )
         }
         presets.groupBy { it.category }.forEach { (category, items) ->
             SectionHeader(categoryName(category))
@@ -187,7 +184,7 @@ fun IconPickerScreen(vm: LauncherViewModel, state: LauncherState, id: String?) {
                     val appearance = Appearance(preset.glyph, preset.palette)
                     AvatarTile(
                         appearance = appearance,
-                        name = source?.name ?: preset.name,
+                        name = source.name,
                         avatarSize = tileSize,
                         label = preset.name,
                         labelWidth = labelWidth,
@@ -195,10 +192,8 @@ fun IconPickerScreen(vm: LauncherViewModel, state: LauncherState, id: String?) {
                         labelMaxLines = 2,
                         selected = preset.id == selectedKey,
                         onClick = {
-                            if (source != null) {
-                                vm.setIcon(source.id, preset.glyph.name, preset.palette.name)
-                                offerNameOrLeave(appearance, preset.nameToOffer(source.name))
-                            }
+                            vm.setIcon(source.id, preset.glyph.name, preset.palette.name)
+                            offerNameOrLeave(appearance, preset.nameToOffer(source.name))
                         },
                         modifier = plan.item(preset.id),
                     )
@@ -208,7 +203,7 @@ fun IconPickerScreen(vm: LauncherViewModel, state: LauncherState, id: String?) {
     }
 
     val prompt = namePrompt
-    if (source != null && prompt != null) {
+    if (prompt != null) {
         NamePromptDialog(
             prompt = prompt,
             currentName = source.name,

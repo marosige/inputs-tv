@@ -9,9 +9,10 @@
     <string name="status_standby">Standby</string>
     <string name="status_disconnected">Nothing connected</string>
     <string name="status_unknown">Input</string>
-    <string name="action_tv_home">TV home</string>
     <string name="action_tv_settings">TV settings</string>
-    <string name="action_customise">Customise</string>
+    <string name="action_settings">Settings</string>
+    <string name="action_show_tv_home">Show TV home screen</string>
+    <string name="show_tv_home_sub">The TV\'s own home screen with apps. Long-pressing Home opens it too.</string>
     <string name="empty_title">No inputs found</string>
     <string name="empty_body">This TV did not report any HDMI or other external inputs. You can try the launcher with a few sample devices.</string>
     <string name="empty_demo">Show sample devices</string>
@@ -35,7 +36,6 @@
     <string name="auto_only_connected_sub">Skip the countdown if the TV reports the device as off or disconnected.</string>
     <string name="none">None</string>
     <string name="seconds_value">%d s</string>
-    <string name="section_home">Home screen</string>
     <string name="show_disconnected">Show empty inputs</string>
     <string name="show_disconnected_sub">Also show inputs with nothing plugged in (dimmed).</string>
     <string name="show_tuner">Show TV tuner inputs</string>
@@ -49,8 +49,8 @@
     <string name="home_button_active">Set up</string>
     <string name="home_button_inactive">Not set up</string>
     <string name="section_more">More</string>
-    <string name="icon_pack">Icon pack</string>
-    <string name="icon_pack_sub">All built-in device icons.</string>
+    <string name="section_options">Options</string>
+    <string name="section_tv">TV</string>
     <string name="demo_mode">Demo mode</string>
     <string name="demo_mode_sub">Replace the real inputs with sample devices.</string>
     <string name="tv_settings_sub">Picture, sound, network and everything else.</string>
@@ -100,7 +100,7 @@
     <string name="category_computer">Computers</string>
     <string name="category_other">Generic</string>
 
-    <!-- Home button -->
+    <!-- Remote buttons -->
     <string name="hb_description">Make the Home button on the remote open this launcher.</string>
     <string name="hb_default_home">Default home app</string>
     <string name="hb_default_home_sub">Works on TVs that let you change the home app. Many Google TV devices don\'t.</string>

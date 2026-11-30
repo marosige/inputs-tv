@@ -17,6 +17,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.runtime.Composable
@@ -49,6 +50,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Icon
+import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import me.marosi.inputs.R
 import me.marosi.inputs.model.ClockFormat
@@ -72,21 +74,21 @@ import me.marosi.inputs.ui.icons.SourceAvatar
 import me.marosi.inputs.ui.icons.bottomColor
 import me.marosi.inputs.ui.icons.topColor
 import me.marosi.inputs.ui.theme.LauncherColors
+import kotlinx.coroutines.delay
 import java.util.Date
 
 // region Main settings
 
+/**
+ * The top level: sources first, since editing them is what Settings is mostly for, then one row per
+ * group of options, then the two shortcuts out to the TV itself.
+ */
 @Composable
 fun SettingsScreen(vm: LauncherViewModel, state: LauncherState, system: SystemStatus) {
     val settings = state.settings
-    val defaultSource = state.source(settings.defaultSourceId)
     val sourceKeys = state.all.map { "source:${it.id}" }
-    // The auto-select options only apply, and are only shown, while automatic switching is on.
-    val showAutoOptions = settings.autoSelectEnabled
-    val autoKeys = listOf("auto") + if (showAutoOptions) listOf("default", "delay", "connected") else emptyList()
-    val keys = sourceKeys + listOf("reorder") + autoKeys + listOf(
-        "disconnected", "tuner", "clock", "homebutton", "icons", "demo", "tvsettings", "version",
-    )
+    val keys = sourceKeys + listOf("reorder", "auto", "disconnected", "tuner", "homebutton", "clock") +
+        (if (system.hasStockHome) listOf("tvhome") else emptyList()) + listOf("tvsettings", "demo", "version")
     val plan = rememberFocusPlan(Screen.Settings.key, vm.focusMemory, keys)
     val context = LocalContext.current
     val version = remember {
@@ -124,40 +126,19 @@ fun SettingsScreen(vm: LauncherViewModel, state: LauncherState, system: SystemSt
             onClick = { vm.navigate(Screen.Reorder) },
             modifier = plan.item("reorder"),
         )
-
-        SectionHeader(stringResource(R.string.section_auto))
-        ToggleRow(
-            title = stringResource(R.string.auto_enabled),
-            subtitle = stringResource(R.string.auto_enabled_sub),
-            checked = settings.autoSelectEnabled,
-            onCheckedChange = { enabled -> vm.updateSettings { it.withAutoSelect(enabled, state) } },
+        val defaultSource = state.source(settings.defaultSourceId)
+        val autoSummary = if (settings.autoSelectEnabled) {
+            listOfNotNull(defaultSource?.name, stringResource(R.string.seconds_value, settings.autoSelectSeconds)).joinToString(" · ")
+        } else {
+            stringResource(R.string.off)
+        }
+        SettingsRow(
+            title = stringResource(R.string.section_auto),
+            value = autoSummary,
+            showChevron = true,
+            onClick = { vm.navigate(Screen.AutoSelect) },
             modifier = plan.item("auto"),
         )
-        if (showAutoOptions) {
-            SettingsRow(
-                title = stringResource(R.string.auto_default),
-                value = defaultSource?.name ?: stringResource(R.string.none),
-                showChevron = true,
-                onClick = { vm.navigate(Screen.DefaultPicker) },
-                modifier = plan.item("default"),
-            )
-            SettingsRow(
-                title = stringResource(R.string.auto_delay),
-                value = stringResource(R.string.seconds_value, settings.autoSelectSeconds),
-                showChevron = true,
-                onClick = { vm.navigate(Screen.DelayPicker) },
-                modifier = plan.item("delay"),
-            )
-            ToggleRow(
-                title = stringResource(R.string.auto_only_connected),
-                subtitle = stringResource(R.string.auto_only_connected_sub),
-                checked = settings.autoSelectOnlyWhenConnected,
-                onCheckedChange = { checked -> vm.updateSettings { it.copy(autoSelectOnlyWhenConnected = checked) } },
-                modifier = plan.item("connected"),
-            )
-        }
-
-        SectionHeader(stringResource(R.string.section_home))
         ToggleRow(
             title = stringResource(R.string.show_disconnected),
             subtitle = stringResource(R.string.show_disconnected_sub),
@@ -172,13 +153,8 @@ fun SettingsScreen(vm: LauncherViewModel, state: LauncherState, system: SystemSt
             onCheckedChange = { checked -> vm.updateSettings { it.copy(showTunerInputs = checked) } },
             modifier = plan.item("tuner"),
         )
-        SettingsRow(
-            title = stringResource(R.string.clock_format),
-            value = clockFormatName(settings.clockFormat),
-            showChevron = true,
-            onClick = { vm.navigate(Screen.ClockPicker) },
-            modifier = plan.item("clock"),
-        )
+
+        SectionHeader(stringResource(R.string.section_options))
         val isHomeButtonSetUp = system.isDefaultHome || system.isHomeServiceEnabled
         SettingsRow(
             title = stringResource(R.string.home_button),
@@ -187,15 +163,33 @@ fun SettingsScreen(vm: LauncherViewModel, state: LauncherState, system: SystemSt
             onClick = { vm.navigate(Screen.HomeButton) },
             modifier = plan.item("homebutton"),
         )
+        SettingsRow(
+            title = stringResource(R.string.clock_format),
+            value = clockFormatName(settings.clockFormat),
+            showChevron = true,
+            onClick = { vm.navigate(Screen.ClockPicker) },
+            modifier = plan.item("clock"),
+        )
+
+        SectionHeader(stringResource(R.string.section_tv))
+        if (system.hasStockHome) {
+            SettingsRow(
+                title = stringResource(R.string.action_show_tv_home),
+                subtitle = stringResource(R.string.show_tv_home_sub),
+                showChevron = true,
+                onClick = { vm.openStockHome() },
+                modifier = plan.item("tvhome"),
+            )
+        }
+        SettingsRow(
+            title = stringResource(R.string.action_tv_settings),
+            subtitle = stringResource(R.string.tv_settings_sub),
+            showChevron = true,
+            onClick = { vm.openTvSettings() },
+            modifier = plan.item("tvsettings"),
+        )
 
         SectionHeader(stringResource(R.string.section_more))
-        SettingsRow(
-            title = stringResource(R.string.icon_pack),
-            subtitle = stringResource(R.string.icon_pack_sub),
-            showChevron = true,
-            onClick = { vm.navigate(Screen.IconPicker(null)) },
-            modifier = plan.item("icons"),
-        )
         ToggleRow(
             title = stringResource(R.string.demo_mode),
             subtitle = stringResource(R.string.demo_mode_sub),
@@ -204,17 +198,57 @@ fun SettingsScreen(vm: LauncherViewModel, state: LauncherState, system: SystemSt
             modifier = plan.item("demo"),
         )
         SettingsRow(
-            title = stringResource(R.string.action_tv_settings),
-            subtitle = stringResource(R.string.tv_settings_sub),
-            showChevron = true,
-            onClick = { vm.openTvSettings() },
-            modifier = plan.item("tvsettings"),
-        )
-        SettingsRow(
             title = stringResource(R.string.version),
             value = version,
             onClick = {},
             modifier = plan.item("version"),
+        )
+    }
+}
+
+@Composable
+fun AutoSelectScreen(vm: LauncherViewModel, state: LauncherState) {
+    val settings = state.settings
+    val defaultSource = state.source(settings.defaultSourceId)
+    // The other options only apply while automatic switching is on; otherwise they're shown greyed out.
+    val enabled = settings.autoSelectEnabled
+    val keys = listOf("auto") + if (enabled) listOf("default", "delay", "connected") else emptyList()
+    val plan = rememberFocusPlan(Screen.AutoSelect.key, vm.focusMemory, keys)
+
+    TwoPaneScreen(
+        title = stringResource(R.string.section_auto),
+        description = stringResource(R.string.auto_enabled_sub),
+        hero = { HeroIcon(Icons.Filled.PlayArrow, Palette.GRAPHITE) },
+    ) {
+        ToggleRow(
+            title = stringResource(R.string.auto_enabled),
+            checked = settings.autoSelectEnabled,
+            onCheckedChange = { on -> vm.updateSettings { it.withAutoSelect(on, state) } },
+            modifier = plan.item("auto"),
+        )
+        SettingsRow(
+            title = stringResource(R.string.auto_default),
+            value = defaultSource?.name ?: stringResource(R.string.none),
+            showChevron = true,
+            enabled = enabled,
+            onClick = { vm.navigate(Screen.DefaultPicker) },
+            modifier = plan.item("default"),
+        )
+        SettingsRow(
+            title = stringResource(R.string.auto_delay),
+            value = stringResource(R.string.seconds_value, settings.autoSelectSeconds),
+            showChevron = true,
+            enabled = enabled,
+            onClick = { vm.navigate(Screen.DelayPicker) },
+            modifier = plan.item("delay"),
+        )
+        ToggleRow(
+            title = stringResource(R.string.auto_only_connected),
+            subtitle = stringResource(R.string.auto_only_connected_sub),
+            checked = settings.autoSelectOnlyWhenConnected,
+            enabled = enabled,
+            onCheckedChange = { checked -> vm.updateSettings { it.copy(autoSelectOnlyWhenConnected = checked) } },
+            modifier = plan.item("connected"),
         )
     }
 }

@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.marosi.inputs.ui.components.ScreenBackground
 import me.marosi.inputs.ui.home.HomeScreen
+import me.marosi.inputs.ui.settings.AutoSelectScreen
 import me.marosi.inputs.ui.settings.ClockPickerScreen
 import me.marosi.inputs.ui.settings.ColorPickerScreen
 import me.marosi.inputs.ui.settings.DefaultPickerScreen
@@ -53,13 +54,10 @@ fun LauncherApp(viewModel: LauncherViewModel, onExit: () -> Unit) {
                     Screen.Home -> HomeScreen(
                         state = state,
                         countdown = countdown,
-                        system = system,
                         homeVisit = homeVisits,
                         focusMemory = viewModel.focusMemory,
                         onSwitch = viewModel::switchTo,
                         onOpenSettings = { viewModel.navigate(Screen.Settings) },
-                        onOpenTvSettings = viewModel::openTvSettings,
-                        onOpenStockHome = { viewModel.openStockHome() },
                         onEnableDemo = { viewModel.updateSettings { it.copy(demoMode = true) } },
                     )
                     Screen.Settings -> SettingsScreen(viewModel, state, system)
@@ -71,6 +69,7 @@ fun LauncherApp(viewModel: LauncherViewModel, onExit: () -> Unit) {
                     Screen.DefaultPicker -> DefaultPickerScreen(viewModel, state)
                     Screen.DelayPicker -> DelayPickerScreen(viewModel, state)
                     Screen.ClockPicker -> ClockPickerScreen(viewModel, state)
+                    Screen.AutoSelect -> AutoSelectScreen(viewModel, state)
                     Screen.HomeButton -> HomeButtonScreen(viewModel, state, system)
                 }
             }

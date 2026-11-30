@@ -38,6 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusDirection
@@ -314,7 +315,10 @@ fun ToggleRow(
         enabled = enabled,
         onClick = { onCheckedChange(!checked) },
         modifier = modifier,
-        trailing = { focused -> TogglePill(checked = checked, onLightBackground = focused) },
+        trailing = { focused ->
+            // Dimmed when disabled, so an "on" toggle doesn't look active while it can't take effect.
+            TogglePill(checked = checked, onLightBackground = focused, modifier = if (enabled) Modifier else Modifier.alpha(0.4f))
+        },
     )
 }
 
@@ -342,12 +346,12 @@ fun CheckRow(
 private val ToggleOn = Color(0xFF34C759)
 
 @Composable
-fun TogglePill(checked: Boolean, onLightBackground: Boolean) {
+fun TogglePill(checked: Boolean, onLightBackground: Boolean, modifier: Modifier = Modifier) {
     val trackOff = if (onLightBackground) Color(0x33000000) else Color(0x33FFFFFF)
     val track by animateColorAsState(if (checked) ToggleOn else trackOff, label = "toggleTrack")
     val knobOffset by animateDpAsState(if (checked) 20.dp else 0.dp, label = "toggleKnob")
     Box(
-        modifier = Modifier
+        modifier = modifier
             .size(width = 50.dp, height = 30.dp)
             .clip(CircleShape)
             .background(track)

@@ -33,12 +33,13 @@ sealed interface Screen {
     data object Settings : Screen { override val key = "settings" }
     data class SourceEdit(val id: String) : Screen { override val key = "edit:$id" }
     data class Rename(val id: String) : Screen { override val key = "rename:$id" }
-    data class IconPicker(val id: String?) : Screen { override val key = "icons:$id" }
+    data class IconPicker(val id: String) : Screen { override val key = "icons:$id" }
     data class ColorPicker(val id: String) : Screen { override val key = "colors:$id" }
     data object Reorder : Screen { override val key = "reorder" }
     data object DefaultPicker : Screen { override val key = "default" }
     data object DelayPicker : Screen { override val key = "delay" }
     data object ClockPicker : Screen { override val key = "clock" }
+    data object AutoSelect : Screen { override val key = "autoselect" }
     data object HomeButton : Screen { override val key = "homebutton" }
 }
 
