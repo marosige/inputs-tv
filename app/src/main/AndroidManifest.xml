@@ -6,9 +6,10 @@
     <!-- Only for the optional photo backgrounds and the update check on the Version row. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- A TV-only app: Google Play offers it to Android TV and Google TV devices only. -->
     <uses-feature
         android:name="android.software.leanback"
-        android:required="false" />
+        android:required="true" />
     <uses-feature
         android:name="android.hardware.touchscreen"
         android:required="false" />
@@ -17,7 +18,7 @@
         android:required="false" />
 
     <queries>
-        <!-- The TV's own launcher, for the small "TV home" button. -->
+        <!-- The TV's own launcher, for "Show TV home screen" and the long press on Home. -->
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.HOME" />
