@@ -40,6 +40,9 @@
     <string name="show_disconnected_sub">Also show inputs with nothing plugged in (dimmed).</string>
     <string name="show_tuner">Show TV tuner inputs</string>
     <string name="show_tuner_sub">Antenna, cable and satellite inputs.</string>
+    <string name="glass_icons">Glass icons</string>
+    <string name="glass_icons_sub">See-through icons that let the background show through.</string>
+    <string name="glass_icons_on">Glass icons are on</string>
     <string name="clock_format">Clock</string>
     <string name="clock_system">System default</string>
     <string name="clock_12h">12-hour (AM/PM)</string>
@@ -144,6 +147,7 @@
     <string name="palette_silver">Silver</string>
     <string name="palette_sunset">Sunset</string>
     <string name="palette_indigo">Indigo</string>
+    <string name="palette_glass">Glass</string>
     <string name="palette_gold">Gold</string>
     <string name="all_colours">Colours</string>
     <string name="colors_description">Background of the avatar.</string>

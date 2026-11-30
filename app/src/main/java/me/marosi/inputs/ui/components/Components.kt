@@ -28,6 +28,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -63,6 +64,7 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import me.marosi.inputs.model.Appearance
+import me.marosi.inputs.ui.icons.LocalOnLightSurface
 import me.marosi.inputs.ui.icons.SourceAvatar
 import me.marosi.inputs.ui.theme.LauncherColors
 
@@ -258,7 +260,7 @@ fun SettingsRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (leading != null) {
-                leading()
+                CompositionLocalProvider(LocalOnLightSurface provides focused.value) { leading() }
                 Spacer(Modifier.width(16.dp))
             }
             Column(modifier = Modifier.weight(1f)) {

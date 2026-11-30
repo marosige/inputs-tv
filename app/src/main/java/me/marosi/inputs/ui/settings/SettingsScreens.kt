@@ -124,7 +124,7 @@ import java.util.Date
 fun SettingsScreen(vm: LauncherViewModel, state: LauncherState, system: SystemStatus) {
     val settings = state.settings
     val sourceKeys = state.all.map { "source:${it.id}" }
-    val keys = sourceKeys + listOf("reorder", "auto", "disconnected", "tuner", "homebutton", "background", "clock") +
+    val keys = sourceKeys + listOf("reorder", "auto", "disconnected", "tuner", "homebutton", "background", "glass", "clock") +
         (if (system.hasStockHome) listOf("tvhome") else emptyList()) + listOf("tvsettings", "demo", "version")
     val plan = rememberFocusPlan(Screen.Settings.key, vm.focusMemory, keys)
     val context = LocalContext.current
@@ -206,6 +206,13 @@ fun SettingsScreen(vm: LauncherViewModel, state: LauncherState, system: SystemSt
             showChevron = true,
             onClick = { vm.navigate(Screen.BackgroundPicker) },
             modifier = plan.item("background"),
+        )
+        ToggleRow(
+            title = stringResource(R.string.glass_icons),
+            subtitle = stringResource(R.string.glass_icons_sub),
+            checked = settings.glassIcons,
+            onCheckedChange = { checked -> vm.updateSettings { it.copy(glassIcons = checked) } },
+            modifier = plan.item("glass"),
         )
         SettingsRow(
             title = stringResource(R.string.clock_format),
@@ -519,7 +526,8 @@ fun SourceEditScreen(vm: LauncherViewModel, state: LauncherState, id: String) {
         MissingSource()
         return
     }
-    val keys = listOf("device", "show", "name", "icon", "color", "input", "detected", "reported", "status")
+    val keys = listOf("device", "show", "name", "icon") + (if (state.settings.glassIcons) emptyList() else listOf("color")) +
+        listOf("input", "detected", "reported", "status")
     val plan = rememberFocusPlan("edit:$id", vm.focusMemory, keys)
     val automatic = stringResource(R.string.automatic)
     val custom = stringResource(R.string.custom)
@@ -570,11 +578,14 @@ fun SourceEditScreen(vm: LauncherViewModel, state: LauncherState, id: String) {
             modifier = plan.item("icon"),
         )
         val hasCustomPalette = override.palette != null
+        // Glass icons replace every colour, so the colour can't be changed while they're on.
+        val glass = state.settings.glassIcons
         SettingsRow(
             title = stringResource(R.string.edit_color),
-            subtitle = paletteName(source.appearance.palette),
-            value = if (hasCustomPalette) custom else automatic,
-            showChevron = true,
+            subtitle = if (glass) stringResource(R.string.glass_icons_on) else paletteName(source.appearance.palette),
+            value = if (glass) stringResource(R.string.palette_glass) else if (hasCustomPalette) custom else automatic,
+            showChevron = !glass,
+            enabled = !glass,
             onClick = { vm.navigate(Screen.ColorPicker(id)) },
             modifier = plan.item("color"),
         )
@@ -646,6 +657,7 @@ internal fun paletteName(palette: Palette): String = stringResource(
         Palette.SUNSET -> R.string.palette_sunset
         Palette.INDIGO -> R.string.palette_indigo
         Palette.GOLD -> R.string.palette_gold
+        Palette.GLASS -> R.string.palette_glass
     },
 )
 

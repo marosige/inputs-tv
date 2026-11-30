@@ -37,6 +37,8 @@ data class LauncherSettings(
     val background: HomeBackground = HomeBackground.INPUT_COLOR,
     /** A slight blur on photo backgrounds, so the inputs stand out. */
     val blurPhoto: Boolean = true,
+    /** Every input's icon as see-through glass instead of its colour. */
+    val glassIcons: Boolean = false,
     /** ARGB of the plain colour background. */
     val solidColor: Long = DEFAULT_SOLID_COLOR,
 ) {

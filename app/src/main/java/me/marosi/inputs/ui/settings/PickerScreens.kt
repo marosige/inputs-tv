@@ -23,6 +23,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -61,6 +62,7 @@ import me.marosi.inputs.ui.Screen
 import me.marosi.inputs.ui.components.AvatarTile
 import me.marosi.inputs.ui.components.SectionHeader
 import me.marosi.inputs.ui.components.rememberFocusPlan
+import me.marosi.inputs.ui.icons.LocalGlassAvatars
 import me.marosi.inputs.ui.icons.SourceAvatar
 import me.marosi.inputs.ui.theme.LauncherColors
 import me.marosi.inputs.ui.theme.solidGradient
@@ -270,10 +272,18 @@ fun IconPickerScreen(vm: LauncherViewModel, state: LauncherState, id: String) {
 
 @Composable
 fun ColorPickerScreen(vm: LauncherViewModel, state: LauncherState, id: String) {
+    // Show the real colours here even when every icon is drawn as glass.
+    CompositionLocalProvider(LocalGlassAvatars provides false) { ColorPickerContent(vm, state, id) }
+}
+
+@Composable
+private fun ColorPickerContent(vm: LauncherViewModel, state: LauncherState, id: String) {
     val source = state.source(id) ?: return
     val hasCustomPalette = state.settings.override(id).palette != null
     val selectedKey = if (hasCustomPalette) source.appearance.palette.name else KEY_AUTOMATIC
-    val keys = listOf(KEY_AUTOMATIC) + Palette.entries.map { it.name }
+    // Glass is a style for all icons at once (Settings › Glass icons), not a colour of its own.
+    val palettes = Palette.entries.filter { it != Palette.GLASS }
+    val keys = listOf(KEY_AUTOMATIC) + palettes.map { it.name }
     val plan = rememberFocusPlan(Screen.ColorPicker(id).key, vm.focusMemory, keys, fallback = selectedKey)
     val tileSize = 84.dp
 
@@ -300,7 +310,7 @@ fun ColorPickerScreen(vm: LauncherViewModel, state: LauncherState, id: String) {
         }
         SectionHeader(stringResource(R.string.all_colours))
         TileGrid {
-            Palette.entries.forEach { palette ->
+            palettes.forEach { palette ->
                 AvatarTile(
                     appearance = Appearance(source.appearance.glyph, palette),
                     name = source.name,

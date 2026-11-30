@@ -67,6 +67,12 @@ enum class Palette(val top: Long, val bottom: Long) {
     SUNSET(0xFFFF8A65, 0xFFD6336C),
     INDIGO(0xFF7B79FF, 0xFF2F2CA8),
     GOLD(0xFFF7C948, 0xFFB7791F),
+
+    /**
+     * Frosted glass: see-through white, so the background shows through. Drawn with a rim and shine.
+     * Used for every icon when the "Glass icons" setting is on; not offered as a colour of its own.
+     */
+    GLASS(0x47FFFFFF, 0x12FFFFFF),
 }
 
 data class Appearance(val glyph: Glyph, val palette: Palette)
