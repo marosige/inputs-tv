@@ -33,7 +33,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        viewModel.refreshSystemStatus()
+        viewModel.onResumed()
     }
 
     override fun onStop() {

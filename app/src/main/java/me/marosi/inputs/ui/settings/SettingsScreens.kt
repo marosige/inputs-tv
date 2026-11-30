@@ -1,11 +1,19 @@
 package me.marosi.inputs.ui.settings
 
+import android.content.Context
+import android.net.ConnectivityManager
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -16,9 +24,12 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -32,7 +43,10 @@ import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.PathBuilder
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -49,6 +63,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
@@ -61,8 +76,10 @@ import me.marosi.inputs.model.ResolvedSource
 import me.marosi.inputs.ui.LauncherState
 import me.marosi.inputs.ui.LauncherViewModel
 import me.marosi.inputs.ui.Screen
+import me.marosi.inputs.ui.SettingsGuide
 import me.marosi.inputs.ui.SystemStatus
 import me.marosi.inputs.ui.components.CheckRow
+import me.marosi.inputs.ui.components.FocusPlan
 import me.marosi.inputs.ui.components.RowAvatar
 import me.marosi.inputs.ui.components.SectionHeader
 import me.marosi.inputs.ui.components.SettingsRow
@@ -75,6 +92,7 @@ import me.marosi.inputs.ui.icons.bottomColor
 import me.marosi.inputs.ui.icons.topColor
 import me.marosi.inputs.ui.theme.LauncherColors
 import kotlinx.coroutines.delay
+import java.net.Inet4Address
 import java.util.Date
 
 // region Main settings
@@ -614,8 +632,82 @@ private fun clockFormatName(format: ClockFormat): String = stringResource(
 
 @Composable
 fun HomeButtonScreen(vm: LauncherViewModel, state: LauncherState, system: SystemStatus) {
+    HomeButtonList(vm, state, system)
+}
+
+/**
+ * Shows [content], or while the app has a TV settings page open on top, what to do on that page.
+ * Android TV slides settings in as a panel from the right, so the instructions sit on the left. Back
+ * from the panel resumes the activity, which brings [content] back with its focus restored.
+ */
+@Composable
+private fun WithSettingsGuide(vm: LauncherViewModel, content: @Composable () -> Unit) {
+    val guide by vm.settingsGuide.collectAsStateWithLifecycle()
+    when (guide) {
+        null -> content()
+        SettingsGuide.ABOUT -> SettingsGuidePane(
+            icon = Icons.Filled.Info,
+            title = stringResource(R.string.dev_guide_title),
+            lines = numbered(
+                stringResource(R.string.dev_guide_step_build),
+                stringResource(R.string.dev_guide_step_press),
+                stringResource(R.string.dev_guide_step_done),
+                stringResource(R.string.a11y_guide_step_back),
+            ),
+            onBack = vm::closeSettingsGuide,
+        )
+        SettingsGuide.DEVELOPER -> SettingsGuidePane(
+            icon = Icons.Filled.Build,
+            title = stringResource(R.string.debug_guide_title),
+            lines = numbered(
+                stringResource(R.string.debug_guide_step_section),
+                stringResource(R.string.debug_guide_step_turn_on),
+                stringResource(R.string.debug_guide_step_confirm),
+                stringResource(R.string.a11y_guide_step_back),
+            ),
+            onBack = vm::closeSettingsGuide,
+        )
+    }
+}
+
+private fun numbered(vararg steps: String): List<String> = steps.mapIndexed { index, step -> "${index + 1}. $step" }
+
+@Composable
+private fun SettingsGuidePane(icon: ImageVector, title: String, lines: List<String>, onBack: () -> Unit) {
+    // Only reached if the settings page didn't open, since otherwise it takes the Back press itself.
+    BackHandler(onBack = onBack)
+    Row(modifier = Modifier.fillMaxSize().padding(start = 96.dp)) {
+        Column(
+            modifier = Modifier.weight(0.55f).fillMaxHeight(),
+            verticalArrangement = Arrangement.Center,
+        ) {
+            HeroIcon(icon, Palette.MIDNIGHT)
+            Spacer(Modifier.height(32.dp))
+            // Android dims everything behind the panel, so this uses pure white and larger text than usual.
+            Text(
+                text = title,
+                style = MaterialTheme.typography.displaySmall,
+                color = Color.White,
+            )
+            Spacer(Modifier.height(24.dp))
+            lines.forEach { line ->
+                Text(
+                    text = line,
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = Color.White,
+                    modifier = Modifier.padding(vertical = 8.dp),
+                )
+            }
+        }
+        // Left empty: the settings panel slides in over this side.
+        Spacer(Modifier.weight(0.45f))
+    }
+}
+
+@Composable
+private fun HomeButtonList(vm: LauncherViewModel, state: LauncherState, system: SystemStatus) {
     val settings = state.settings
-    val keys = listOf("defaulthome", "service", "intercept", "wake", "replace", "adb_home", "adb_service")
+    val keys = listOf("defaulthome", "service", "intercept", "wake", "replace", "ai", "adb")
     val plan = rememberFocusPlan(Screen.HomeButton.key, vm.focusMemory, keys)
     val needsService = !system.isHomeServiceEnabled
     val requiresService = stringResource(R.string.hb_requires_service)
@@ -664,19 +756,165 @@ fun HomeButtonScreen(vm: LauncherViewModel, state: LauncherState, system: System
         )
         SectionHeader(stringResource(R.string.hb_adb_title))
         SettingsRow(
-            title = stringResource(R.string.hb_adb_home),
-            subtitle = "adb shell cmd package set-home-activity me.marosi.inputs/.MainActivity",
-            onClick = {},
-            modifier = plan.item("adb_home"),
+            title = stringResource(R.string.ai_setup),
+            subtitle = stringResource(R.string.ai_setup_sub),
+            showChevron = true,
+            onClick = { vm.navigate(Screen.AiSetup) },
+            modifier = plan.item("ai"),
         )
         SettingsRow(
-            title = stringResource(R.string.hb_adb_service),
-            subtitle = "adb shell settings put secure enabled_accessibility_services me.marosi.inputs/.service.HomeButtonService",
-            onClick = {},
-            modifier = plan.item("adb_service"),
+            title = stringResource(R.string.adb_setup),
+            subtitle = stringResource(R.string.adb_setup_sub),
+            showChevron = true,
+            onClick = { vm.navigate(Screen.AdbSetup) },
+            modifier = plan.item("adb"),
         )
     }
 }
+
+// endregion
+
+// region AI setup
+
+/**
+ * Kept short so it's easy to type. The project page tells the assistant
+ * what to run, so the message only needs the TV's address and where to look.
+ */
+private const val PROJECT_URL = "github.com/marosige/inputs-tv"
+
+/**
+ * Walks through letting an AI coding assistant on a computer set up the Home button over adb. The app
+ * itself is already installed, since this screen is running.
+ */
+@Composable
+fun AiSetupScreen(vm: LauncherViewModel) {
+    WithSettingsGuide(vm) { AiSetupList(vm) }
+}
+
+@Composable
+private fun AiSetupList(vm: LauncherViewModel) {
+    val keys = listOf("about", "developer", "prompt", "allow")
+    val plan = rememberFocusPlan(Screen.AiSetup.key, vm.focusMemory, keys)
+    val ip = rememberTvIp()
+    val prompt = stringResource(R.string.ai_step_prompt_text, ip, PROJECT_URL)
+
+    TwoPaneScreen(
+        title = stringResource(R.string.ai_setup),
+        description = stringResource(R.string.adb_setup_description),
+        hero = { HeroIcon(Icons.Filled.Star, Palette.GRAPHITE) },
+    ) {
+        DebuggingSteps(vm, plan)
+        SettingsRow(
+            title = stringResource(R.string.ai_step_prompt),
+            subtitle = prompt,
+            onClick = {},
+            modifier = plan.item("prompt"),
+        )
+        SettingsRow(
+            title = stringResource(R.string.ai_step_allow),
+            subtitle = stringResource(R.string.ai_step_allow_sub),
+            onClick = {},
+            modifier = plan.item("allow"),
+        )
+    }
+}
+
+/** The same walkthrough for doing the adb steps yourself in a terminal. */
+@Composable
+fun AdbSetupScreen(vm: LauncherViewModel) {
+    WithSettingsGuide(vm) { AdbSetupList(vm) }
+}
+
+@Composable
+private fun AdbSetupList(vm: LauncherViewModel) {
+    val keys = listOf("about", "developer", "connect", "service", "home")
+    val plan = rememberFocusPlan(Screen.AdbSetup.key, vm.focusMemory, keys)
+    val ip = rememberTvIp()
+
+    TwoPaneScreen(
+        title = stringResource(R.string.adb_setup),
+        description = stringResource(R.string.adb_setup_description),
+        hero = { HeroIcon(TerminalIcon, Palette.GRAPHITE) },
+    ) {
+        DebuggingSteps(vm, plan)
+        SettingsRow(
+            title = stringResource(R.string.adb_step_connect),
+            subtitle = stringResource(R.string.adb_step_connect_sub, "adb connect $ip"),
+            onClick = {},
+            modifier = plan.item("connect"),
+        )
+        SettingsRow(
+            title = stringResource(R.string.adb_step_service),
+            subtitle = "adb shell settings put secure enabled_accessibility_services me.marosi.inputs/.service.HomeButtonService",
+            onClick = {},
+            modifier = plan.item("service"),
+        )
+        SettingsRow(
+            title = stringResource(R.string.adb_step_home),
+            subtitle = "adb shell cmd package set-home-activity me.marosi.inputs/.MainActivity",
+            onClick = {},
+            modifier = plan.item("home"),
+        )
+    }
+}
+
+/** A ">_" prompt, which the core Material icon set doesn't have. */
+private val TerminalIcon: ImageVector by lazy {
+    ImageVector.Builder(
+        name = "Terminal",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f,
+    ).addPath(
+        pathData = PathBuilder().apply {
+            moveTo(4.5f, 7f); lineTo(10f, 12f); lineTo(4.5f, 17f)
+            moveTo(12.5f, 17.5f); lineTo(19.5f, 17.5f)
+        }.nodes,
+        fill = null,
+        stroke = SolidColor(Color.White),
+        strokeLineWidth = 2.4f,
+        strokeLineCap = StrokeCap.Round,
+        strokeLineJoin = StrokeJoin.Round,
+    ).build()
+}
+
+/** Steps 1 and 2 of both walkthroughs; each opens the matching TV settings screen. */
+@Composable
+private fun DebuggingSteps(vm: LauncherViewModel, plan: FocusPlan) {
+    SettingsRow(
+        title = stringResource(R.string.ai_step_about),
+        subtitle = stringResource(R.string.ai_step_about_sub),
+        showChevron = true,
+        onClick = { vm.openAboutSettings() },
+        modifier = plan.item("about"),
+    )
+    SettingsRow(
+        title = stringResource(R.string.ai_step_developer),
+        subtitle = stringResource(R.string.ai_step_developer_sub),
+        showChevron = true,
+        onClick = { vm.openDeveloperSettings() },
+        modifier = plan.item("developer"),
+    )
+}
+
+/** The TV's IP address, or a placeholder telling the user to look it up. */
+@Composable
+private fun rememberTvIp(): String {
+    val context = LocalContext.current
+    val ip = remember(context) { localIpAddress(context) }
+    return ip ?: stringResource(R.string.ai_ip_unknown)
+}
+
+/** The TV's IPv4 address on its current network (Wi-Fi or Ethernet), for the assistant to connect to. */
+private fun localIpAddress(context: Context): String? = runCatching {
+    val connectivity = context.getSystemService(ConnectivityManager::class.java)
+    val network = connectivity.activeNetwork ?: return@runCatching null
+    connectivity.getLinkProperties(network)?.linkAddresses
+        ?.map { it.address }
+        ?.firstOrNull { it is Inet4Address && !it.isLoopbackAddress }
+        ?.hostAddress
+}.getOrNull()
 
 // endregion
 

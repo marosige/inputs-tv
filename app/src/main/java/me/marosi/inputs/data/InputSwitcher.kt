@@ -39,6 +39,15 @@ class InputSwitcher(context: Context) {
         startFirst(context, Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS), Intent(Settings.ACTION_SETTINGS))
     }
 
+    /** "About", where tapping the build number seven times turns on developer options. */
+    fun openAboutSettings(context: Context) {
+        startFirst(context, Intent(Settings.ACTION_DEVICE_INFO_SETTINGS), Intent(Settings.ACTION_SETTINGS))
+    }
+
+    fun openDeveloperSettings(context: Context) {
+        startFirst(context, Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS), Intent(Settings.ACTION_SETTINGS))
+    }
+
     fun openHomeAppSettings(context: Context) {
         startFirst(context, Intent(Settings.ACTION_HOME_SETTINGS), Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS), Intent(Settings.ACTION_SETTINGS))
     }

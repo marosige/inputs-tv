@@ -16,6 +16,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.marosi.inputs.ui.components.ScreenBackground
 import me.marosi.inputs.ui.home.HomeScreen
+import me.marosi.inputs.ui.settings.AdbSetupScreen
+import me.marosi.inputs.ui.settings.AiSetupScreen
 import me.marosi.inputs.ui.settings.AutoSelectScreen
 import me.marosi.inputs.ui.settings.ClockPickerScreen
 import me.marosi.inputs.ui.settings.ColorPickerScreen
@@ -71,6 +73,8 @@ fun LauncherApp(viewModel: LauncherViewModel, onExit: () -> Unit) {
                     Screen.ClockPicker -> ClockPickerScreen(viewModel, state)
                     Screen.AutoSelect -> AutoSelectScreen(viewModel, state)
                     Screen.HomeButton -> HomeButtonScreen(viewModel, state, system)
+                    Screen.AiSetup -> AiSetupScreen(viewModel)
+                    Screen.AdbSetup -> AdbSetupScreen(viewModel)
                 }
             }
         }

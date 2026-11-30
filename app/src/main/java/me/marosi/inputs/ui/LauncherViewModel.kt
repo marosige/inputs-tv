@@ -41,6 +41,8 @@ sealed interface Screen {
     data object ClockPicker : Screen { override val key = "clock" }
     data object AutoSelect : Screen { override val key = "autoselect" }
     data object HomeButton : Screen { override val key = "homebutton" }
+    data object AiSetup : Screen { override val key = "aisetup" }
+    data object AdbSetup : Screen { override val key = "adbsetup" }
 }
 
 data class LauncherState(
@@ -60,6 +62,9 @@ data class SystemStatus(
     val isHomeServiceEnabled: Boolean = false,
     val hasStockHome: Boolean = false,
 )
+
+/** A TV settings page the app opened, whose instructions are shown beside it. */
+enum class SettingsGuide { ABOUT, DEVELOPER }
 
 class LauncherViewModel(application: Application) : AndroidViewModel(application) {
     private val graph = application.appGraph
@@ -82,6 +87,13 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     private val _system = MutableStateFlow(SystemStatus())
     val system: StateFlow<SystemStatus> = _system.asStateFlow()
+
+    /**
+     * Which TV settings page is open on top of a setup screen, if any. Android TV slides them in as a
+     * panel from the right, so the screen shows what to do there on the left instead of its list.
+     */
+    private val _settingsGuide = MutableStateFlow<SettingsGuide?>(null)
+    val settingsGuide: StateFlow<SettingsGuide?> = _settingsGuide.asStateFlow()
 
     /** Incremented whenever Home is pressed, so the home screen can reset its focus. */
     private val _homeVisits = MutableStateFlow(0L)
@@ -173,7 +185,27 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun openAccessibilitySettings() = graph.switcher.openAccessibilitySettings(getApplication())
 
+    fun closeSettingsGuide() {
+        _settingsGuide.value = null
+    }
+
+    /** Called when the activity comes back to the front, for example after the accessibility panel closes. */
+    fun onResumed() {
+        closeSettingsGuide()
+        refreshSystemStatus()
+    }
+
     fun openHomeAppSettings() = graph.switcher.openHomeAppSettings(getApplication())
+
+    fun openAboutSettings() {
+        _settingsGuide.value = SettingsGuide.ABOUT
+        graph.switcher.openAboutSettings(getApplication())
+    }
+
+    fun openDeveloperSettings() {
+        _settingsGuide.value = SettingsGuide.DEVELOPER
+        graph.switcher.openDeveloperSettings(getApplication())
+    }
 
     fun openStockHome(): Boolean {
         HomeGuard.stockHomeAllowed = true
