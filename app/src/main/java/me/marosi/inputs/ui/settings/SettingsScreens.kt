@@ -81,9 +81,11 @@ fun SettingsScreen(vm: LauncherViewModel, state: LauncherState, system: SystemSt
     val settings = state.settings
     val defaultSource = state.source(settings.defaultSourceId)
     val sourceKeys = state.all.map { "source:${it.id}" }
-    val keys = sourceKeys + listOf(
-        "reorder", "auto", "default", "delay", "connected", "disconnected", "tuner", "clock",
-        "homebutton", "icons", "demo", "tvsettings", "version",
+    // The auto-select options only apply, and are only shown, while automatic switching is on.
+    val showAutoOptions = settings.autoSelectEnabled
+    val autoKeys = listOf("auto") + if (showAutoOptions) listOf("default", "delay", "connected") else emptyList()
+    val keys = sourceKeys + listOf("reorder") + autoKeys + listOf(
+        "disconnected", "tuner", "clock", "homebutton", "icons", "demo", "tvsettings", "version",
     )
     val plan = rememberFocusPlan(Screen.Settings.key, vm.focusMemory, keys)
     val context = LocalContext.current
@@ -131,27 +133,29 @@ fun SettingsScreen(vm: LauncherViewModel, state: LauncherState, system: SystemSt
             onCheckedChange = { enabled -> vm.updateSettings { it.withAutoSelect(enabled, state) } },
             modifier = plan.item("auto"),
         )
-        SettingsRow(
-            title = stringResource(R.string.auto_default),
-            value = defaultSource?.name ?: stringResource(R.string.none),
-            showChevron = true,
-            onClick = { vm.navigate(Screen.DefaultPicker) },
-            modifier = plan.item("default"),
-        )
-        SettingsRow(
-            title = stringResource(R.string.auto_delay),
-            value = stringResource(R.string.seconds_value, settings.autoSelectSeconds),
-            showChevron = true,
-            onClick = { vm.navigate(Screen.DelayPicker) },
-            modifier = plan.item("delay"),
-        )
-        ToggleRow(
-            title = stringResource(R.string.auto_only_connected),
-            subtitle = stringResource(R.string.auto_only_connected_sub),
-            checked = settings.autoSelectOnlyWhenConnected,
-            onCheckedChange = { checked -> vm.updateSettings { it.copy(autoSelectOnlyWhenConnected = checked) } },
-            modifier = plan.item("connected"),
-        )
+        if (showAutoOptions) {
+            SettingsRow(
+                title = stringResource(R.string.auto_default),
+                value = defaultSource?.name ?: stringResource(R.string.none),
+                showChevron = true,
+                onClick = { vm.navigate(Screen.DefaultPicker) },
+                modifier = plan.item("default"),
+            )
+            SettingsRow(
+                title = stringResource(R.string.auto_delay),
+                value = stringResource(R.string.seconds_value, settings.autoSelectSeconds),
+                showChevron = true,
+                onClick = { vm.navigate(Screen.DelayPicker) },
+                modifier = plan.item("delay"),
+            )
+            ToggleRow(
+                title = stringResource(R.string.auto_only_connected),
+                subtitle = stringResource(R.string.auto_only_connected_sub),
+                checked = settings.autoSelectOnlyWhenConnected,
+                onCheckedChange = { checked -> vm.updateSettings { it.copy(autoSelectOnlyWhenConnected = checked) } },
+                modifier = plan.item("connected"),
+            )
+        }
 
         SectionHeader(stringResource(R.string.section_home))
         ToggleRow(
