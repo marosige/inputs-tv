@@ -1109,7 +1109,7 @@ private fun HomeButtonList(vm: LauncherViewModel, state: LauncherState, system: 
 // region AI setup
 
 /**
- * Kept short so it's easy to type. The project page tells the assistant
+ * Kept short so it's easy to type. docs/AI_SETUP.md, linked from the README, tells the assistant
  * what to run, so the message only needs the TV's address and where to look.
  */
 private const val PROJECT_URL = "github.com/marosige/inputs-tv"

@@ -1,133 +1,58 @@
 # Inputs
 
-A minimal Android TV home screen that is just your inputs. Press Home and the connected devices
-appear big and centred, in the style of the Apple TV “Who's watching?” screen. Pick one and the
-TV switches to it.
+**A home screen for Android TV that shows only what's plugged in.** Press Home and your devices
+appear big and centred: PlayStation, Apple TV, the cable box. Pick one and the TV switches to it.
+No rows of apps, no ads, nothing to get lost in.
 
-## Features
+> **AI assistant setting this up on someone's TV?** Follow [docs/AI_SETUP.md](docs/AI_SETUP.md).
 
-- **Source list as the home screen.** Every HDMI input is shown as a large round avatar with its
-  name and port, with nothing else competing for attention, so anyone who lands on the TV by
-  accident sees straight away where to go next. Empty inputs are dimmed and devices in standby
-  are labelled.
-- **Automatic recognition.** Names reported over HDMI-CEC (for example “PlayStation 5” or
-  “Apple TV”) are matched against a catalog of 69 devices, which sets the name and icon
-  automatically. The catalog covers:
-  - PlayStation 2 to 5 Pro; Xbox 360, One and Series S/X; Switch and Switch 2, Wii, Wii U and
-    GameCube.
-  - Steam Deck, Steam Machine and Steam Link; ROG Ally, Legion Go and MSI Claw.
-  - Apple TV, Fire TV, Google TV Streamer, Chromecast, Roku, NVIDIA SHIELD and similar boxes.
-  - Operator set-top boxes such as MagentaTV, Vodafone, One TV, DIGI, Sky, Virgin and TiVo.
-  - Blu-ray players, soundbars and AV receivers, PCs, phones, tablets, Raspberry Pi and more.
-- **Fully editable.** Every source has a custom name, icon, colour and visibility, plus a
-  one-click “Reset to automatic”. The icon picker lists every catalogue device by name, grouped
-  by category. After you pick one, it offers to use that device's name (“Use the name
-  ‘PlayStation 5’?”), so you don't have to type with the remote.
-- **Original icon pack.** 45 glyphs and 16 gradient colours, all drawn for this app. Each console
-  generation has its own silhouette (PS2 to PS5, Xbox 360 to Series X, GameCube, Wii, Wii U,
-  Switch), as do the handheld PCs. There are no brand logos: product names are used only to
-  describe the device.
-- **Custom order.** The home screen order is independent of the TV's HDMI numbering.
-- **Auto-select.** Optionally, when the home screen appears, a countdown ring on the default
-  source switches to it after 3–60 seconds, with “Switching to … in N” shown at the top. Any
-  button cancels it. It can be limited to devices the TV reports as on. The default source is
-  chosen in one place: Settings › Automatic selection.
-- **Clock.** A small clock in the corner, in 12-hour (AM/PM), 24-hour or the system format.
-- **TV settings, kept small.** Small “TV home”, “TV settings” and “Customise” buttons sit under the
-  list. Sources are edited from Customise.
-- **Home button integration.** See below.
-- English and Hungarian UI.
+## What it does
 
-## Build
+- **Recognises your devices.** Names sent over HDMI (“PlayStation 5”, “Apple TV”…) are matched to
+  nearly 70 devices, so each input gets the right name and icon on its own.
+- **Easy to change.** Pick what's connected from a list, or set the name, icon and colour yourself.
+  Reorder the inputs, hide the ones you don't use.
+- **Switches by itself if you like.** A short countdown can switch to your usual input every time
+  the home screen comes up. Any button stops it.
+- **Nice backgrounds.** A soft glow in the colour of the selected input, a photo of the day (Bing,
+  Wikimedia, Google Earth View, NASA, or a random one of these), or a plain colour.
+- **Home and Source buttons.** The remote's Home button (and Source, where the TV allows it) opens
+  Inputs. A long press on Home still opens the TV's own home screen.
+- **Small and private.** No account, no tracking. The internet is only used for photo backgrounds
+  and to check for a newer version.
+- English and Hungarian.
 
-```sh
-export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"   # any JDK 17+
-./gradlew :app:assembleDebug            # → app/build/outputs/apk/debug/app-debug.apk
-./gradlew :app:testDebugUnitTest        # device matching and ordering tests
-```
+## Install
 
-## Install on the TV
+Get it on [Google Play](https://play.google.com/store/apps/details?id=me.marosi.inputs): search
+for **Inputs** in the Play Store on the TV. You can also install the APK from
+[Releases](https://github.com/marosige/inputs-tv/releases). It appears in the app list as **Inputs**.
 
-1. On the TV, turn on Developer options and USB/network debugging.
-2. Install the APK:
+## Make the Home button open it
 
-   ```sh
-   adb connect <tv-ip>:5555
-   adb install -r app/build/outputs/apk/debug/app-debug.apk
-   ```
+Most TVs, Google TV especially, don't let an app replace the home screen. Inputs gets around this
+with a small accessibility service that listens to the Home and Source buttons. Turning it on
+needs a computer once:
 
-The app shows up in the TV's app list as **Inputs**.
+- **With an AI assistant:** in Inputs, open **Settings → Remote buttons → Set up with an AI
+  assistant**. It walks you through turning on debugging on the TV, then gives you one sentence to
+  tell an assistant such as Claude Code. The assistant does the rest.
+- **From a terminal:** **Set up from a terminal** on the same screen shows the commands to run
+  yourself.
 
-### Making Home open the launcher
+Some TVs turn accessibility services off after a firmware update; then just do it again.
 
-Android TV (and especially Google TV) normally won't let a third-party app replace the home
-screen. There are two options.
+## Good to know
 
-**1. Default home app.** This works on AOSP-based and some vendor TVs:
+- **Switching depends on the TV.** Inputs uses the standard Android TV way to switch. A few TVs
+  open their own input screen instead of going straight to the device.
+- **Recognition needs HDMI-CEC.** Without it (or if a device doesn't send a name), the input shows
+  as “HDMI 2” and you can name it yourself.
+- **“On” and “standby” are approximate.** Many TVs don't report them reliably.
 
-```sh
-adb shell cmd package set-home-activity me.marosi.inputs/.MainActivity
-```
+## More
 
-On Google TV the system launcher keeps priority, so this has no visible effect there.
+- [For developers](docs/DEVELOPERS.md): building, demo mode, how it works.
+- [For AI assistants](docs/AI_SETUP.md): the adb steps to set up the Home and Source buttons.
 
-**2. Home button service (recommended, needed on Google TV).** This is an accessibility service
-that only listens to the Home key. Turn it on in the TV's settings under
-**Settings → System → Accessibility → Inputs Home button**, or with adb:
-
-```sh
-adb shell settings put secure enabled_accessibility_services \
-  me.marosi.inputs/me.marosi.inputs.service.HomeButtonService
-adb shell settings put secure accessibility_enabled 1
-```
-
-The adb command replaces the list of enabled accessibility services. If you already use others,
-append this one with `:`.
-
-Once the service is on:
-
-- A **short Home press** opens Inputs.
-- A **long Home press** opens the TV's own home screen.
-
-Options under **Customise → Home button**:
-
-- **Open when the TV turns on:** show the source list right after power-on.
-- **Replace the TV home screen:** whenever the stock home appears (for example after closing an
-  app), it is swapped for this launcher. A long press on Home still reaches the stock home on
-  purpose.
-
-## Demo mode
-
-The emulator has no HDMI inputs. To try the UI with sample devices (Apple TV, PlayStation 5, Steam
-Deck and an empty port), either:
-
-```sh
-adb shell am start -n me.marosi.inputs/.MainActivity --ez demo true
-```
-
-or turn on **Customise → Demo mode**. In demo mode, choosing a source only shows a toast.
-
-## How it works
-
-- Inputs come from `TvInputManager.getTvInputList()`. HDMI-CEC devices appear as child inputs of
-  an HDMI port, and their labels (`loadLabel` / `loadCustomLabel`) are matched against
-  [`DeviceCatalog`](app/src/main/java/me/marosi/inputs/catalog/DeviceCatalog.kt) by
-  [`DeviceMatcher`](app/src/main/java/me/marosi/inputs/catalog/DeviceMatcher.kt).
-  Connection state comes from `getInputState`.
-- Switching sends `ACTION_VIEW` with `TvContract.buildChannelUriForPassthroughInput(inputId)`,
-  which the TV's Live TV / input app handles. If that fails, the app opens the TV's input app
-  directly.
-- Settings are stored in a single JSON DataStore.
-
-## Limitations
-
-- **Home button:** a launcher can't take over Home on Google TV by itself. The accessibility
-  service is needed, and some TVs turn accessibility services off after a firmware update.
-- **Input switching is vendor-specific.** The passthrough URI is the standard Android TV API, but
-  some vendor input apps ignore it or always open their own UI. On those TVs you land in the TV's
-  input app instead of directly on the source.
-- **Recognition depends on HDMI-CEC.** If CEC is off, or the device reports no name (or a generic
-  one), the input is shown as “HDMI n” with a generic icon. You can name it and pick an icon by
-  hand.
-- **Connection state is approximate.** Many TVs report every HDMI port as connected, or don't
-  report standby. “Only when it's on” and dimming depend on what the TV reports.
+MIT licensed. Product names are only used to describe devices; all icons are original artwork.
