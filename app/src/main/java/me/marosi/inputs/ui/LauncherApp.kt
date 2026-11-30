@@ -29,8 +29,9 @@ import me.marosi.inputs.ui.settings.IconPickerScreen
 import me.marosi.inputs.ui.settings.RenameScreen
 import me.marosi.inputs.ui.settings.ReorderScreen
 import me.marosi.inputs.ui.settings.SettingsScreen
+import me.marosi.inputs.ui.settings.SolidColorPickerScreen
 import me.marosi.inputs.ui.settings.SourceEditScreen
-import me.marosi.inputs.ui.theme.brush
+import me.marosi.inputs.ui.theme.backgroundBrush
 
 @Composable
 fun LauncherApp(viewModel: LauncherViewModel, onExit: () -> Unit) {
@@ -51,7 +52,7 @@ fun LauncherApp(viewModel: LauncherViewModel, onExit: () -> Unit) {
         }
     }
 
-    Box(modifier = Modifier.fillMaxSize().background(state.settings.background.brush())) {
+    Box(modifier = Modifier.fillMaxSize().background(state.settings.backgroundBrush())) {
         key(screen.key) {
             val alpha = remember { Animatable(0f) }
             LaunchedEffect(Unit) { alpha.animateTo(1f, tween(220)) }
@@ -80,6 +81,7 @@ fun LauncherApp(viewModel: LauncherViewModel, onExit: () -> Unit) {
                     Screen.AutoSelect -> AutoSelectScreen(viewModel, state)
                     Screen.HomeButton -> HomeButtonScreen(viewModel, state, system)
                     Screen.BackgroundPicker -> BackgroundPickerScreen(viewModel, state, photos)
+                    Screen.SolidColorPicker -> SolidColorPickerScreen(viewModel, state)
                     Screen.AiSetup -> AiSetupScreen(viewModel)
                     Screen.AdbSetup -> AdbSetupScreen(viewModel)
                 }

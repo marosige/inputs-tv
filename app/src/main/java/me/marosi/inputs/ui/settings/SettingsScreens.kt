@@ -26,6 +26,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.PlayArrow
@@ -70,6 +71,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.Icon
+import androidx.tv.material3.LocalContentColor
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import me.marosi.inputs.R
@@ -77,6 +79,7 @@ import me.marosi.inputs.catalog.DeviceCatalog
 import me.marosi.inputs.data.DailyPhoto
 import me.marosi.inputs.model.ClockFormat
 import me.marosi.inputs.model.ConnectionState
+import me.marosi.inputs.model.DEFAULT_SOLID_COLOR
 import me.marosi.inputs.model.DeviceChoice
 import me.marosi.inputs.model.HomeBackground
 import me.marosi.inputs.model.LauncherSettings
@@ -99,11 +102,14 @@ import me.marosi.inputs.ui.components.ToggleRow
 import me.marosi.inputs.ui.components.TwoPaneScreen
 import me.marosi.inputs.ui.components.clockFormatter
 import me.marosi.inputs.ui.components.rememberFocusPlan
+import me.marosi.inputs.ui.home.PatternBackground
+import me.marosi.inputs.ui.home.isPattern
 import me.marosi.inputs.ui.icons.SourceAvatar
 import me.marosi.inputs.ui.icons.bottomColor
 import me.marosi.inputs.ui.icons.topColor
 import me.marosi.inputs.ui.theme.LauncherColors
 import me.marosi.inputs.ui.theme.brush
+import me.marosi.inputs.ui.theme.solidGradient
 import kotlinx.coroutines.delay
 import java.net.Inet4Address
 import java.util.Date
@@ -297,7 +303,8 @@ fun BackgroundPickerScreen(vm: LauncherViewModel, state: LauncherState, photos: 
     val isOnline by vm.isOnline.collectAsStateWithLifecycle()
     // Also when the connection comes back, so sources that never had a photo get one.
     LaunchedEffect(isOnline) { vm.loadPhotoPreviews() }
-    // The default on its own, then the photos (NASA last: its pictures suit a TV the least often).
+    // The default on its own, then the drawn scenes, then the photos (NASA last: its pictures suit a
+    // TV the least often), then plain colours: a few ready ones and any other from a grid.
     val photoBackgrounds = listOf(
         HomeBackground.RANDOM_PHOTO,
         HomeBackground.BING_DAILY,
@@ -305,13 +312,23 @@ fun BackgroundPickerScreen(vm: LauncherViewModel, state: LauncherState, photos: 
         HomeBackground.EARTH_VIEW_DAILY,
         HomeBackground.NASA_DAILY,
     )
-    val keys = listOf(HomeBackground.INPUT_COLOR.name) + (if (isOnline) photoBackgrounds.map { it.name } else emptyList()) + "blur"
-    val plan = rememberFocusPlan(Screen.BackgroundPicker.key, vm.focusMemory, keys, fallback = current.name)
+    val sceneBackgrounds = listOf(HomeBackground.WAVES, HomeBackground.AURORA, HomeBackground.NEBULA, HomeBackground.SUNSET)
+    val solidColor = state.settings.solidColor
+    val isPresetColor = current == HomeBackground.SOLID_COLOR && PRESET_SOLID_COLORS.any { it.first == solidColor }
+    val keys = listOf(HomeBackground.INPUT_COLOR.name) + sceneBackgrounds.map { it.name } +
+        (if (isOnline) photoBackgrounds.map { it.name } else emptyList()) + "blur" +
+        PRESET_SOLID_COLORS.map { "solid:${it.first}" } + "solid:custom"
+    val fallbackKey = when {
+        current != HomeBackground.SOLID_COLOR -> current.name
+        isPresetColor -> "solid:$solidColor"
+        else -> "solid:custom"
+    }
+    val plan = rememberFocusPlan(Screen.BackgroundPicker.key, vm.focusMemory, keys, fallback = fallbackKey)
 
     TwoPaneScreen(
         title = stringResource(R.string.background),
         description = stringResource(R.string.background_description),
-        hero = { BackgroundSwatch(current, photos, size = 150.dp) },
+        hero = { BackgroundSwatch(current, photos, solidColor, size = 150.dp) },
     ) {
         @Composable
         fun option(background: HomeBackground, enabled: Boolean = true) {
@@ -328,7 +345,7 @@ fun BackgroundPickerScreen(vm: LauncherViewModel, state: LauncherState, photos: 
                     else -> null
                 },
                 checked = background == current,
-                leading = { BackgroundSwatch(background, photos, size = 36.dp) },
+                leading = { BackgroundSwatch(background, photos, solidColor, size = 36.dp) },
                 onClick = {
                     vm.updateSettings { it.copy(background = background) }
                     vm.back()
@@ -337,6 +354,8 @@ fun BackgroundPickerScreen(vm: LauncherViewModel, state: LauncherState, photos: 
             )
         }
         option(HomeBackground.INPUT_COLOR)
+        SectionHeader(stringResource(R.string.background_scenes))
+        sceneBackgrounds.forEach { option(it) }
         SectionHeader(stringResource(if (isOnline) R.string.background_photos else R.string.background_photos_offline))
         photoBackgrounds.forEach { option(it, enabled = isOnline) }
         ToggleRow(
@@ -346,20 +365,86 @@ fun BackgroundPickerScreen(vm: LauncherViewModel, state: LauncherState, photos: 
             onCheckedChange = { checked -> vm.updateSettings { it.copy(blurPhoto = checked) } },
             modifier = plan.item("blur"),
         )
+        SectionHeader(stringResource(R.string.background_plain))
+        PRESET_SOLID_COLORS.forEach { (color, name) ->
+            CheckRow(
+                title = stringResource(name),
+                checked = current == HomeBackground.SOLID_COLOR && solidColor == color,
+                leading = { BackgroundSwatch(HomeBackground.SOLID_COLOR, photos, color, size = 36.dp) },
+                onClick = {
+                    vm.updateSettings { it.copy(background = HomeBackground.SOLID_COLOR, solidColor = color) }
+                    vm.back()
+                },
+                modifier = plan.item("solid:$color"),
+            )
+        }
+        // Any other colour, from a grid. Picking one there selects it.
+        SettingsRow(
+            title = stringResource(R.string.bg_solid_custom),
+            subtitle = stringResource(R.string.bg_solid_sub),
+            showChevron = true,
+            leading = {
+                if (current == HomeBackground.SOLID_COLOR && !isPresetColor) {
+                    BackgroundSwatch(HomeBackground.SOLID_COLOR, photos, solidColor, size = 36.dp)
+                } else {
+                    RainbowSwatch(36.dp)
+                }
+            },
+            trailing = if (current == HomeBackground.SOLID_COLOR && !isPresetColor) {
+                { _ -> Icon(Icons.Filled.Check, contentDescription = null, tint = LocalContentColor.current) }
+            } else {
+                null
+            },
+            onClick = { vm.navigate(Screen.SolidColorPicker) },
+            modifier = plan.item("solid:custom"),
+        )
     }
 }
 
-/** A round preview: the gradient, or for a photo background its photo once it has loaded. */
+/** Ready-made plain colours, shown in the background list; any other comes from the grid. */
+private val PRESET_SOLID_COLORS = listOf(
+    DEFAULT_SOLID_COLOR to R.string.color_graphite,
+    0xFF000000 to R.string.color_black,
+    0xFF111B30 to R.string.color_midnight,
+    0xFF0E2A33 to R.string.color_teal,
+    0xFF0F2119 to R.string.color_forest,
+    0xFF21142B to R.string.color_plum,
+    0xFF2B1116 to R.string.color_wine,
+    0xFF2E1D10 to R.string.color_bronze,
+)
+
+/** A swatch with every hue, for "any other colour". */
 @Composable
-private fun BackgroundSwatch(background: HomeBackground, photos: Map<PhotoSource, DailyPhoto>, size: Dp) {
+private fun RainbowSwatch(size: Dp) {
+    val shape = CircleShape
+    Box(
+        Modifier
+            .size(size)
+            .clip(shape)
+            .border(1.dp, Color.White.copy(alpha = 0.18f), shape)
+            .background(Brush.sweepGradient(listOf(Color(0xFFE5484D), Color(0xFFF5A623), Color(0xFF46A758), Color(0xFF0091FF), Color(0xFF8E4EC6), Color(0xFFE5484D)))),
+    )
+}
+
+/** A round preview: the scene or gradient, or for a photo background its photo once it has loaded. */
+@Composable
+internal fun BackgroundSwatch(background: HomeBackground, photos: Map<PhotoSource, DailyPhoto>, solidColor: Long, size: Dp) {
     val shape = CircleShape
     val modifier = Modifier.size(size).clip(shape).border(1.dp, Color.White.copy(alpha = 0.18f), shape)
     // The random background shows no particular photo, so its swatch is just the icon.
     val photo = background.photoSource?.let(photos::get)
     if (photo != null) {
         Image(bitmap = photo.image, contentDescription = null, contentScale = ContentScale.Crop, modifier = modifier)
+    } else if (background.isPattern) {
+        // The large preview moves like the real thing; the small ones in the list stay still.
+        PatternBackground(background, modifier, animated = size >= 100.dp)
     } else {
-        Box(modifier = modifier.background(background.brush()), contentAlignment = Alignment.Center) {
+        val brush = if (background == HomeBackground.SOLID_COLOR) {
+            solidGradient(Color(solidColor)).let { (top, bottom) -> Brush.verticalGradient(listOf(top, bottom)) }
+        } else {
+            background.brush()
+        }
+        Box(modifier = modifier.background(brush), contentAlignment = Alignment.Center) {
             if (background == HomeBackground.INPUT_COLOR) {
                 Box(
                     Modifier.fillMaxSize().background(
@@ -385,6 +470,11 @@ private fun backgroundName(background: HomeBackground): String = stringResource(
         HomeBackground.WIKIMEDIA_DAILY -> R.string.bg_wikimedia
         HomeBackground.NASA_DAILY -> R.string.bg_photo
         HomeBackground.EARTH_VIEW_DAILY -> R.string.bg_earth_view
+        HomeBackground.SOLID_COLOR -> R.string.bg_solid
+        HomeBackground.WAVES -> R.string.bg_waves
+        HomeBackground.AURORA -> R.string.bg_aurora
+        HomeBackground.NEBULA -> R.string.bg_nebula
+        HomeBackground.SUNSET -> R.string.bg_sunset
     },
 )
 

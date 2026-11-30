@@ -1,8 +1,10 @@
 package me.marosi.inputs.ui.settings
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -18,6 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -28,6 +31,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -35,6 +42,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
@@ -45,6 +53,7 @@ import me.marosi.inputs.catalog.IconGroup
 import me.marosi.inputs.catalog.IconPreset
 import me.marosi.inputs.model.Appearance
 import me.marosi.inputs.model.DeviceChoice
+import me.marosi.inputs.model.HomeBackground
 import me.marosi.inputs.model.Palette
 import me.marosi.inputs.ui.LauncherState
 import me.marosi.inputs.ui.LauncherViewModel
@@ -54,6 +63,7 @@ import me.marosi.inputs.ui.components.SectionHeader
 import me.marosi.inputs.ui.components.rememberFocusPlan
 import me.marosi.inputs.ui.icons.SourceAvatar
 import me.marosi.inputs.ui.theme.LauncherColors
+import me.marosi.inputs.ui.theme.solidGradient
 
 private const val KEY_AUTOMATIC = "automatic"
 
@@ -306,6 +316,75 @@ fun ColorPickerScreen(vm: LauncherViewModel, state: LauncherState, id: String) {
             }
         }
     }
+}
+
+// endregion
+
+// region Plain colour picker
+
+/** The hues of the plain colour grid, in degrees; one column each, after a column of greys. */
+private val SOLID_HUES = listOf(0f, 25f, 45f, 90f, 140f, 170f, 195f, 215f, 240f, 265f, 290f, 320f)
+
+/** Brightness of each row, darkest first; backgrounds this dark keep the white text readable. */
+private val SOLID_VALUES = listOf(0.10f, 0.20f, 0.32f, 0.46f)
+
+/** Every colour of the grid, row by row: a grey followed by the hues at the same brightness. */
+internal fun solidColorGrid(): List<List<Long>> = SOLID_VALUES.map { value ->
+    listOf(Color.hsv(0f, 0f, value * 0.8f).toArgbLong()) + SOLID_HUES.map { hue -> Color.hsv(hue, 0.7f, value).toArgbLong() }
+}
+
+private fun Color.toArgbLong(): Long = toArgb().toLong() and 0xFFFFFFFFL
+
+/** A grid of plain colours, from near-black to medium, in every hue. Picking one selects it. */
+@Composable
+fun SolidColorPickerScreen(vm: LauncherViewModel, state: LauncherState) {
+    val rows = remember { solidColorGrid() }
+    val current = state.settings.solidColor
+    val keys = rows.flatten().map { it.toString() }
+    val selectedKey = current.toString().takeIf { it in keys }
+    val plan = rememberFocusPlan(Screen.SolidColorPicker.key, vm.focusMemory, keys, fallback = selectedKey)
+    val isSelected = state.settings.background == HomeBackground.SOLID_COLOR
+
+    GridScreen(
+        title = stringResource(R.string.bg_solid_custom),
+        description = stringResource(R.string.bg_solid_description),
+        preview = { SolidSwatch(current, 72.dp) },
+    ) {
+        Spacer(Modifier.height(16.dp))
+        rows.forEach { row ->
+            // 13 columns have to fit the width of a TV screen, so the tiles are small and tight.
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(vertical = 4.dp)) {
+                row.forEach { color ->
+                    val key = color.toString()
+                    AvatarTile(
+                        appearance = null,
+                        name = "",
+                        avatarSize = 46.dp,
+                        label = null,
+                        labelWidth = 58.dp,
+                        selected = isSelected && color == current,
+                        onClick = {
+                            vm.updateSettings { it.copy(background = HomeBackground.SOLID_COLOR, solidColor = color) }
+                            vm.back()
+                        },
+                        modifier = plan.item(key),
+                        avatar = { SolidSwatch(color, 46.dp) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SolidSwatch(color: Long, size: Dp) {
+    val (top, bottom) = solidGradient(Color(color))
+    Box(
+        Modifier
+            .size(size)
+            .clip(CircleShape)
+            .background(Brush.verticalGradient(listOf(top, bottom))),
+    )
 }
 
 // endregion

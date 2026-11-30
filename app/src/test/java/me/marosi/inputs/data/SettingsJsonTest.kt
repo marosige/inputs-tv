@@ -1,6 +1,7 @@
 package me.marosi.inputs.data
 
 import me.marosi.inputs.model.ClockFormat
+import me.marosi.inputs.model.DEFAULT_SOLID_COLOR
 import me.marosi.inputs.model.HomeBackground
 import me.marosi.inputs.model.LauncherSettings
 import org.junit.Assert.assertEquals
@@ -37,5 +38,10 @@ class SettingsJsonTest {
     @Test
     fun `an unknown background falls back to the input-color background`() {
         assertEquals(HomeBackground.INPUT_COLOR, decode("""{"background":"CHECKERBOARD"}""").background)
+    }
+
+    @Test
+    fun `the plain colour defaults to graphite`() {
+        assertEquals(DEFAULT_SOLID_COLOR, decode("""{"background":"SOLID_COLOR"}""").solidColor)
     }
 }

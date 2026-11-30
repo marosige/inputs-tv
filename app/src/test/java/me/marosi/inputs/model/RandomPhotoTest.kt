@@ -40,6 +40,6 @@ class RandomPhotoTest {
     fun `fixed backgrounds ignore the random pick`() {
         assertEquals(PhotoSource.NASA, HomeBackground.NASA_DAILY.photoSource(PhotoSource.BING))
         assertEquals(PhotoSource.BING, HomeBackground.RANDOM_PHOTO.photoSource(PhotoSource.BING))
-        assertNull(HomeBackground.INPUT_COLOR.photoSource(PhotoSource.BING))
+        assertNull(HomeBackground.SOLID_COLOR.photoSource(PhotoSource.BING))
     }
 }

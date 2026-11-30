@@ -37,6 +37,8 @@ data class LauncherSettings(
     val background: HomeBackground = HomeBackground.INPUT_COLOR,
     /** A slight blur on photo backgrounds, so the inputs stand out. */
     val blurPhoto: Boolean = true,
+    /** ARGB of the plain colour background. */
+    val solidColor: Long = DEFAULT_SOLID_COLOR,
 ) {
     fun override(id: String): SourceOverride = overrides[id] ?: SourceOverride()
 

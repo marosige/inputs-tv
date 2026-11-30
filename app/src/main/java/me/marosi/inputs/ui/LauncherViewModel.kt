@@ -57,6 +57,7 @@ sealed interface Screen {
     data object ClockPicker : Screen { override val key = "clock" }
     data object AutoSelect : Screen { override val key = "autoselect" }
     data object BackgroundPicker : Screen { override val key = "background" }
+    data object SolidColorPicker : Screen { override val key = "solidcolor" }
     data object HomeButton : Screen { override val key = "homebutton" }
     data object AiSetup : Screen { override val key = "aisetup" }
     data object AdbSetup : Screen { override val key = "adbsetup" }

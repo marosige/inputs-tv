@@ -401,7 +401,7 @@ fun PillButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier)
  */
 @Composable
 fun AvatarTile(
-    appearance: Appearance,
+    appearance: Appearance?,
     name: String,
     avatarSize: Dp,
     onClick: () -> Unit,
@@ -415,6 +415,8 @@ fun AvatarTile(
     labelWidth: Dp = avatarSize + 44.dp,
     labelStyle: TextStyle = MaterialTheme.typography.titleMedium,
     labelMaxLines: Int = 1,
+    /** Drawn instead of a device avatar, when [appearance] is null (a colour swatch, say). */
+    avatar: (@Composable () -> Unit)? = null,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val focusedState = rememberFocusedState(interactionSource)
@@ -467,7 +469,11 @@ fun AvatarTile(
                         },
                     contentAlignment = Alignment.Center,
                 ) {
-                    SourceAvatar(appearance = appearance, name = name, size = avatarSize, dimmed = showDimmed)
+                    if (appearance != null) {
+                        SourceAvatar(appearance = appearance, name = name, size = avatarSize, dimmed = showDimmed)
+                    } else {
+                        avatar?.invoke()
+                    }
                 }
             }
             if (selected) {

@@ -137,6 +137,8 @@ fun HomeScreen(
     ) {
         // The layout already makes room for the caption while the photo is still loading.
         val isPhotoBackground = state.settings.background.isPhoto
+        val background = state.settings.background
+        if (background.isPattern) PatternBackground(background, Modifier.fillMaxSize())
         if (photo != null) PhotoBackground(photo, blurred = state.settings.blurPhoto)
 
         Clock(state.settings.clockFormat, Modifier.align(Alignment.TopEnd).padding(top = 32.dp, end = 52.dp))
