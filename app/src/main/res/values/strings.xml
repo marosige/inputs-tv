@@ -57,12 +57,15 @@
     <!-- Source editor -->
     <string name="automatic">Automatic</string>
     <string name="custom">Custom</string>
+    <string name="edit_device">Input look</string>
+    <string name="section_customise">Customise</string>
+    <string name="devices_title_for">Device for %1$s</string>
+    <string name="devices_description">Sets the name, icon and colour together. Original icons, not official logos.</string>
+    <string name="icons_description">Changes only the picture; the name and colour stay.</string>
     <string name="edit_name">Name</string>
     <string name="edit_icon">Icon</string>
     <string name="edit_color">Colour</string>
     <string name="edit_show_on_home">Show on home screen</string>
-    <string name="edit_reset">Reset to automatic</string>
-    <string name="edit_reset_sub">Back to “%1$s” with the detected icon.</string>
     <string name="section_info">Details</string>
     <string name="edit_input">TV input</string>
     <string name="edit_detected">Recognised as</string>
@@ -72,7 +75,12 @@
     <string name="edit_missing">This input is no longer available.</string>
     <string name="edit_hint">Names and icons are detected from what the connected device reports over HDMI-CEC. Everything here can be changed.</string>
     <string name="rename_title">Name</string>
-    <string name="rename_description">Type a name with the remote or pick a suggestion.</string>
+    <string name="rename_description">Pick a suggestion, or type your own name.</string>
+    <string name="rename_edit">Edit name</string>
+    <string name="rename_edit_description">Type with the remote, then choose Save. Back cancels.</string>
+    <string name="name_origin_recognised">Recognised</string>
+    <string name="name_origin_tv">Named on the TV</string>
+    <string name="name_origin_device">From the device</string>
     <string name="rename_save">Save</string>
     <string name="rename_suggestions">Suggestions</string>
     <string name="default_description">The input picked automatically when the countdown finishes.</string>
@@ -80,16 +88,29 @@
 
     <!-- Pickers -->
     <string name="icons_title_for">Icon for %1$s</string>
-    <string name="icon_pack_description">Original icons drawn for this app. Not official logos.</string>
-    <string name="name_prompt_title">Use the name “%1$s”?</string>
-    <string name="name_prompt_current">Current name: %1$s</string>
-    <string name="name_prompt_use">Use name</string>
-    <string name="name_prompt_keep">Keep current name</string>
     <string name="colors_title_for">Colour for %1$s</string>
+    <string name="palette_graphite">Graphite</string>
+    <string name="palette_midnight">Midnight</string>
+    <string name="palette_ocean">Ocean</string>
+    <string name="palette_emerald">Emerald</string>
+    <string name="palette_crimson">Crimson</string>
+    <string name="palette_steel">Steel</string>
+    <string name="palette_tangerine">Tangerine</string>
+    <string name="palette_violet">Violet</string>
+    <string name="palette_magenta">Magenta</string>
+    <string name="palette_teal">Teal</string>
+    <string name="palette_lime">Lime</string>
+    <string name="palette_sky">Sky</string>
+    <string name="palette_silver">Silver</string>
+    <string name="palette_sunset">Sunset</string>
+    <string name="palette_indigo">Indigo</string>
+    <string name="palette_gold">Gold</string>
+    <string name="all_colours">Colours</string>
     <string name="colors_description">Background of the avatar.</string>
     <string name="reorder_hint_idle">Select an input with OK to move it</string>
     <string name="reorder_hint_moving">Move with ◀ ▶ · Press OK to drop</string>
     <string name="category_console">Game consoles</string>
+    <string name="category_controller">Controllers</string>
     <string name="category_handheld">Handhelds and PC handhelds</string>
     <string name="category_streaming">Streaming boxes and sticks</string>
     <string name="category_tv_service">TV providers and set-top boxes</string>

@@ -19,7 +19,6 @@ object LauncherColors {
     val RowFocusedText = Color(0xFF111114)
     val RowIdle = Color.White.copy(alpha = 0.06f)
     val Accent = Color(0xFF0A84FF)
-    val Sheet = Color(0xFF1E1F24)
 }
 
 private val typography = Typography(

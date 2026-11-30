@@ -23,6 +23,7 @@ import me.marosi.inputs.ui.settings.ClockPickerScreen
 import me.marosi.inputs.ui.settings.ColorPickerScreen
 import me.marosi.inputs.ui.settings.DefaultPickerScreen
 import me.marosi.inputs.ui.settings.DelayPickerScreen
+import me.marosi.inputs.ui.settings.DevicePickerScreen
 import me.marosi.inputs.ui.settings.HomeButtonScreen
 import me.marosi.inputs.ui.settings.IconPickerScreen
 import me.marosi.inputs.ui.settings.RenameScreen
@@ -65,6 +66,7 @@ fun LauncherApp(viewModel: LauncherViewModel, onExit: () -> Unit) {
                     Screen.Settings -> SettingsScreen(viewModel, state, system)
                     is Screen.SourceEdit -> SourceEditScreen(viewModel, state, screen.id)
                     is Screen.Rename -> RenameScreen(viewModel, state, screen.id)
+                    is Screen.DevicePicker -> DevicePickerScreen(viewModel, state, screen.id)
                     is Screen.IconPicker -> IconPickerScreen(viewModel, state, screen.id)
                     is Screen.ColorPicker -> ColorPickerScreen(viewModel, state, screen.id)
                     Screen.Reorder -> ReorderScreen(viewModel, state)

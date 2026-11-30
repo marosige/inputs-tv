@@ -57,12 +57,15 @@
     <!-- Source editor -->
     <string name="automatic">Automatikus</string>
     <string name="custom">Egyéni</string>
+    <string name="edit_device">Bemenet kinézete</string>
+    <string name="section_customise">Testreszabás</string>
+    <string name="devices_title_for">Eszköz: %1$s</string>
+    <string name="devices_description">Egyszerre állítja be a nevet, az ikont és a színt. Saját rajzolású ikonok, nem hivatalos logók.</string>
+    <string name="icons_description">Csak a kép változik, a név és a szín marad.</string>
     <string name="edit_name">Név</string>
     <string name="edit_icon">Ikon</string>
     <string name="edit_color">Szín</string>
     <string name="edit_show_on_home">Látszik a főoldalon</string>
-    <string name="edit_reset">Visszaállítás automatikusra</string>
-    <string name="edit_reset_sub">Vissza erre: „%1$s”, a felismert ikonnal.</string>
     <string name="section_info">Részletek</string>
     <string name="edit_input">TV-bemenet</string>
     <string name="edit_detected">Felismerve mint</string>
@@ -72,7 +75,12 @@
     <string name="edit_missing">Ez a bemenet már nem elérhető.</string>
     <string name="edit_hint">A nevet és az ikont abból ismeri fel, amit a csatlakoztatott eszköz HDMI-CEC-en jelez. Itt minden módosítható.</string>
     <string name="rename_title">Név</string>
-    <string name="rename_description">Írj be egy nevet a távirányítóval, vagy válassz egy javaslatot.</string>
+    <string name="rename_description">Válassz egy javaslatot, vagy írj be saját nevet.</string>
+    <string name="rename_edit">Név szerkesztése</string>
+    <string name="rename_edit_description">Írd be a távirányítóval, majd válaszd a Mentést. A Vissza gomb elveti.</string>
+    <string name="name_origin_recognised">Felismert</string>
+    <string name="name_origin_tv">A TV-n megadott</string>
+    <string name="name_origin_device">Az eszköztől</string>
     <string name="rename_save">Mentés</string>
     <string name="rename_suggestions">Javaslatok</string>
     <string name="default_description">Ezt a bemenetet választja automatikusan a visszaszámlálás végén.</string>
@@ -80,16 +88,29 @@
 
     <!-- Pickers -->
     <string name="icons_title_for">Ikon: %1$s</string>
-    <string name="icon_pack_description">Az apphoz rajzolt saját ikonok. Nem hivatalos logók.</string>
-    <string name="name_prompt_title">Legyen a neve „%1$s”?</string>
-    <string name="name_prompt_current">Jelenlegi név: %1$s</string>
-    <string name="name_prompt_use">Név használata</string>
-    <string name="name_prompt_keep">Jelenlegi név megtartása</string>
     <string name="colors_title_for">Szín: %1$s</string>
+    <string name="palette_graphite">Grafit</string>
+    <string name="palette_midnight">Éjkék</string>
+    <string name="palette_ocean">Óceánkék</string>
+    <string name="palette_emerald">Smaragd</string>
+    <string name="palette_crimson">Karmazsin</string>
+    <string name="palette_steel">Acélkék</string>
+    <string name="palette_tangerine">Mandarin</string>
+    <string name="palette_violet">Ibolya</string>
+    <string name="palette_magenta">Magenta</string>
+    <string name="palette_teal">Kékeszöld</string>
+    <string name="palette_lime">Limezöld</string>
+    <string name="palette_sky">Égkék</string>
+    <string name="palette_silver">Ezüst</string>
+    <string name="palette_sunset">Naplemente</string>
+    <string name="palette_indigo">Indigó</string>
+    <string name="palette_gold">Arany</string>
+    <string name="all_colours">Színek</string>
     <string name="colors_description">Az ikon háttérszíne.</string>
     <string name="reorder_hint_idle">Válassz ki egy bemenetet az OK-val az áthelyezéshez</string>
     <string name="reorder_hint_moving">Mozgatás: ◀ ▶ · Lerakás: OK</string>
     <string name="category_console">Játékkonzolok</string>
+    <string name="category_controller">Kontrollerek</string>
     <string name="category_handheld">Kézi konzolok és PC-k</string>
     <string name="category_streaming">Streaming boxok és stickek</string>
     <string name="category_tv_service">Szolgáltatói set-top boxok</string>

@@ -10,12 +10,15 @@ import android.provider.Settings
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import me.marosi.inputs.appGraph
+import me.marosi.inputs.catalog.IconPreset
 import me.marosi.inputs.model.AutoSelectPolicy
 import me.marosi.inputs.model.LauncherSettings
 import me.marosi.inputs.model.ResolvedSource
 import me.marosi.inputs.model.SourceOrder
 import me.marosi.inputs.model.SourceOverride
 import me.marosi.inputs.model.SourceResolver
+import me.marosi.inputs.model.automatic
+import me.marosi.inputs.model.withPreset
 import me.marosi.inputs.service.HomeButtonService
 import me.marosi.inputs.service.HomeGuard
 import kotlinx.coroutines.Job
@@ -36,6 +39,7 @@ sealed interface Screen {
     data object Settings : Screen { override val key = "settings" }
     data class SourceEdit(val id: String) : Screen { override val key = "edit:$id" }
     data class Rename(val id: String) : Screen { override val key = "rename:$id" }
+    data class DevicePicker(val id: String) : Screen { override val key = "device:$id" }
     data class IconPicker(val id: String) : Screen { override val key = "icons:$id" }
     data class ColorPicker(val id: String) : Screen { override val key = "colors:$id" }
     data object Reorder : Screen { override val key = "reorder" }
@@ -276,7 +280,12 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun rename(id: String, name: String?) = updateOverride(id) { it.copy(name = name?.trim()?.takeIf(String::isNotEmpty)) }
 
-    fun setIcon(id: String, glyph: String?, palette: String?) = updateOverride(id) { it.copy(glyph = glyph, palette = palette) }
+    fun setGlyph(id: String, glyph: String?) = updateOverride(id) { it.copy(glyph = glyph) }
+
+    /** Sets name, icon and colour from a catalogue device, or back to what the TV detected when [preset] is null. */
+    fun applyDevice(source: ResolvedSource, preset: IconPreset?) = updateOverride(source.id) {
+        if (preset == null) it.automatic() else it.withPreset(preset, source.detectedName, source.detectedAppearance)
+    }
 
     fun setPalette(id: String, palette: String?) = updateOverride(id) { it.copy(palette = palette) }
 
@@ -284,8 +293,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         val matchesSystem = hidden == source.source.hiddenBySystem
         it.copy(hidden = if (matchesSystem) null else hidden)
     }
-
-    fun resetSource(id: String) = updateSettings { it.withOverride(id) { SourceOverride() } }
 
     fun setDefault(id: String?) = updateSettings { it.copy(defaultSourceId = id) }
 

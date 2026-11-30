@@ -1,7 +1,6 @@
 package me.marosi.inputs.ui.settings
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -15,10 +14,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -27,12 +26,8 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -41,21 +36,20 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import me.marosi.inputs.R
 import me.marosi.inputs.catalog.DeviceCatalog
 import me.marosi.inputs.catalog.DeviceCategory
+import me.marosi.inputs.catalog.IconGroup
 import me.marosi.inputs.catalog.IconPreset
 import me.marosi.inputs.model.Appearance
+import me.marosi.inputs.model.DeviceChoice
 import me.marosi.inputs.model.Palette
 import me.marosi.inputs.ui.LauncherState
 import me.marosi.inputs.ui.LauncherViewModel
 import me.marosi.inputs.ui.Screen
 import me.marosi.inputs.ui.components.AvatarTile
-import me.marosi.inputs.ui.components.PillButton
 import me.marosi.inputs.ui.components.SectionHeader
 import me.marosi.inputs.ui.components.rememberFocusPlan
 import me.marosi.inputs.ui.icons.SourceAvatar
@@ -117,63 +111,67 @@ private fun categoryName(category: DeviceCategory): String = stringResource(
     },
 )
 
+@Composable
+private fun iconGroupName(group: IconGroup): String = stringResource(
+    when (group) {
+        IconGroup.CONSOLES -> R.string.category_console
+        IconGroup.CONTROLLERS -> R.string.category_controller
+        IconGroup.HANDHELDS -> R.string.category_handheld
+        IconGroup.STREAMING -> R.string.category_streaming
+        IconGroup.TV_SERVICE -> R.string.category_tv_service
+        IconGroup.MEDIA -> R.string.category_media
+        IconGroup.AUDIO -> R.string.category_audio
+        IconGroup.COMPUTERS -> R.string.category_computer
+        IconGroup.OTHER -> R.string.category_other
+    },
+)
+
 // endregion
 
-// region Icon picker / icon pack gallery
-
-/** A name offered after picking an icon; [clearsCustomName] when it is the name the TV detected. */
-private data class NamePrompt(val appearance: Appearance, val name: String, val clearsCustomName: Boolean)
+// region Device picker
 
 /**
- * Picks an icon for source [id]. After a pick, offers the device's name so it does not have to be
- * typed with the remote.
+ * Sets an input's name, icon and colour together from the device catalogue. "Automatic" goes back to
+ * what the TV detected. The separate name, icon and colour settings fine-tune the result.
  */
 @Composable
-fun IconPickerScreen(vm: LauncherViewModel, state: LauncherState, id: String) {
+fun DevicePickerScreen(vm: LauncherViewModel, state: LauncherState, id: String) {
     // The input can disappear while this is open (for example when demo mode is turned off).
     val source = state.source(id) ?: return
     val presets = DeviceCatalog.presets
-    val selectedKey = when {
-        !source.hasCustomIcon -> KEY_AUTOMATIC
-        else -> {
-            val sameIcon = presets.filter { it.glyph == source.appearance.glyph && it.palette == source.appearance.palette }
-            val sameIconAndName = sameIcon.firstOrNull { it.suggestedName.equals(source.name, ignoreCase = true) }
-            (sameIconAndName ?: sameIcon.firstOrNull())?.id
-        }
+    val selectedKey = when (val choice = DeviceChoice.of(source, state.settings.override(id), presets)) {
+        DeviceChoice.Automatic -> KEY_AUTOMATIC
+        is DeviceChoice.Preset -> choice.preset.id
+        DeviceChoice.Custom -> null
     }
     val keys = listOf(KEY_AUTOMATIC) + presets.map { it.id }
-    val plan = rememberFocusPlan(Screen.IconPicker(id).key, vm.focusMemory, keys, fallback = selectedKey)
+    val plan = rememberFocusPlan(Screen.DevicePicker(id).key, vm.focusMemory, keys, fallback = selectedKey)
     val tileSize = 72.dp
     val labelWidth = 128.dp
     val labelStyle = MaterialTheme.typography.bodyMedium
-    var namePrompt by remember { mutableStateOf<NamePrompt?>(null) }
 
-    fun offerNameOrLeave(appearance: Appearance, offeredName: String?) {
-        val detectedName = source.detectedName
-        namePrompt = offeredName?.let { NamePrompt(appearance, it, clearsCustomName = it == detectedName) }
-        if (offeredName == null) vm.back()
+    fun pick(preset: IconPreset?) {
+        vm.applyDevice(source, preset)
+        vm.back()
     }
 
     GridScreen(
-        title = stringResource(R.string.icons_title_for, source.name),
-        description = stringResource(R.string.icon_pack_description),
+        title = stringResource(R.string.devices_title_for, source.name),
+        description = stringResource(R.string.devices_description),
         preview = { SourceAvatar(source.appearance, source.name, 72.dp) },
     ) {
         SectionHeader(stringResource(R.string.automatic))
         TileGrid {
             AvatarTile(
                 appearance = source.detectedAppearance,
-                name = source.name,
+                name = source.detectedName,
                 avatarSize = tileSize,
                 label = source.detectedName,
                 labelWidth = labelWidth,
                 labelStyle = labelStyle,
                 labelMaxLines = 2,
                 selected = selectedKey == KEY_AUTOMATIC,
-                onClick = {
-                    vm.setIcon(source.id, null, null)
-                    offerNameOrLeave(source.detectedAppearance, IconPreset.offerName(source.detectedName, source.name))
-                },
+                onClick = { pick(null) },
                 modifier = plan.item(KEY_AUTOMATIC),
             )
         }
@@ -181,80 +179,76 @@ fun IconPickerScreen(vm: LauncherViewModel, state: LauncherState, id: String) {
             SectionHeader(categoryName(category))
             TileGrid {
                 items.forEach { preset ->
-                    val appearance = Appearance(preset.glyph, preset.palette)
                     AvatarTile(
-                        appearance = appearance,
-                        name = source.name,
+                        appearance = Appearance(preset.glyph, preset.palette),
+                        name = preset.suggestedName ?: source.name,
                         avatarSize = tileSize,
                         label = preset.name,
                         labelWidth = labelWidth,
                         labelStyle = labelStyle,
                         labelMaxLines = 2,
                         selected = preset.id == selectedKey,
-                        onClick = {
-                            vm.setIcon(source.id, preset.glyph.name, preset.palette.name)
-                            offerNameOrLeave(appearance, preset.nameToOffer(source.name))
-                        },
+                        onClick = { pick(preset) },
                         modifier = plan.item(preset.id),
                     )
                 }
             }
         }
     }
-
-    val prompt = namePrompt
-    if (prompt != null) {
-        NamePromptDialog(
-            prompt = prompt,
-            currentName = source.name,
-            onUse = {
-                vm.rename(source.id, if (prompt.clearsCustomName) null else prompt.name)
-                namePrompt = null
-                vm.back()
-            },
-            onKeep = {
-                namePrompt = null
-                vm.back()
-            },
-        )
-    }
 }
 
+// endregion
+
+// region Icon picker
+
+/** Changes only the picture of an input; its name and colour stay. */
 @Composable
-private fun NamePromptDialog(prompt: NamePrompt, currentName: String, onUse: () -> Unit, onKeep: () -> Unit) {
-    Dialog(onDismissRequest = onKeep, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        val useFocus = remember { FocusRequester() }
-        LaunchedEffect(Unit) {
-            withFrameNanos { }
-            runCatching { useFocus.requestFocus() }
+fun IconPickerScreen(vm: LauncherViewModel, state: LauncherState, id: String) {
+    val source = state.source(id) ?: return
+    val hasCustomGlyph = state.settings.override(id).glyph != null
+    val selectedKey = if (hasCustomGlyph) source.appearance.glyph.name else KEY_AUTOMATIC
+    val keys = listOf(KEY_AUTOMATIC) + DeviceCatalog.iconGroups.flatMap { (_, glyphs) -> glyphs.map { it.name } }
+    val plan = rememberFocusPlan(Screen.IconPicker(id).key, vm.focusMemory, keys, fallback = selectedKey)
+    val tileSize = 84.dp
+    val palette = source.appearance.palette
+
+    GridScreen(
+        title = stringResource(R.string.icons_title_for, source.name),
+        description = stringResource(R.string.icons_description),
+        preview = { SourceAvatar(source.appearance, source.name, 72.dp) },
+    ) {
+        SectionHeader(stringResource(R.string.automatic))
+        TileGrid {
+            AvatarTile(
+                appearance = Appearance(source.detectedAppearance.glyph, palette),
+                name = source.name,
+                avatarSize = tileSize,
+                label = null,
+                selected = selectedKey == KEY_AUTOMATIC,
+                onClick = {
+                    vm.setGlyph(id, null)
+                    vm.back()
+                },
+                modifier = plan.item(KEY_AUTOMATIC),
+            )
         }
-        Column(
-            modifier = Modifier
-                .widthIn(min = 520.dp, max = 720.dp)
-                .clip(RoundedCornerShape(32.dp))
-                .background(LauncherColors.Sheet)
-                .padding(horizontal = 56.dp, vertical = 44.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            SourceAvatar(prompt.appearance, prompt.name, 96.dp)
-            Spacer(Modifier.height(24.dp))
-            Text(
-                text = stringResource(R.string.name_prompt_title, prompt.name),
-                style = MaterialTheme.typography.headlineSmall,
-                color = LauncherColors.TextPrimary,
-                textAlign = TextAlign.Center,
-            )
-            Spacer(Modifier.height(8.dp))
-            Text(
-                text = stringResource(R.string.name_prompt_current, currentName),
-                style = MaterialTheme.typography.bodyLarge,
-                color = LauncherColors.TextSecondary,
-                textAlign = TextAlign.Center,
-            )
-            Spacer(Modifier.height(32.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                PillButton(stringResource(R.string.name_prompt_use), onUse, Modifier.focusRequester(useFocus))
-                PillButton(stringResource(R.string.name_prompt_keep), onKeep)
+        DeviceCatalog.iconGroups.forEach { (group, glyphs) ->
+            SectionHeader(iconGroupName(group))
+            TileGrid {
+                glyphs.forEach { glyph ->
+                    AvatarTile(
+                        appearance = Appearance(glyph, palette),
+                        name = source.name,
+                        avatarSize = tileSize,
+                        label = null,
+                        selected = selectedKey == glyph.name,
+                        onClick = {
+                            vm.setGlyph(id, glyph.name)
+                            vm.back()
+                        },
+                        modifier = plan.item(glyph.name),
+                    )
+                }
             }
         }
     }
@@ -278,13 +272,14 @@ fun ColorPickerScreen(vm: LauncherViewModel, state: LauncherState, id: String) {
         description = stringResource(R.string.colors_description),
         preview = { SourceAvatar(source.appearance, source.name, 72.dp) },
     ) {
-        Spacer(Modifier.height(16.dp))
+        // Same layout as the icon picker: the detected colour on its own, then every colour.
+        SectionHeader(stringResource(R.string.automatic))
         TileGrid {
             AvatarTile(
                 appearance = Appearance(source.appearance.glyph, source.detectedAppearance.palette),
                 name = source.name,
                 avatarSize = tileSize,
-                label = stringResource(R.string.automatic),
+                label = null,
                 selected = selectedKey == KEY_AUTOMATIC,
                 onClick = {
                     vm.setPalette(id, null)
@@ -292,6 +287,9 @@ fun ColorPickerScreen(vm: LauncherViewModel, state: LauncherState, id: String) {
                 },
                 modifier = plan.item(KEY_AUTOMATIC),
             )
+        }
+        SectionHeader(stringResource(R.string.all_colours))
+        TileGrid {
             Palette.entries.forEach { palette ->
                 AvatarTile(
                     appearance = Appearance(source.appearance.glyph, palette),

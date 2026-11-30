@@ -68,8 +68,10 @@ import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import me.marosi.inputs.R
+import me.marosi.inputs.catalog.DeviceCatalog
 import me.marosi.inputs.model.ClockFormat
 import me.marosi.inputs.model.ConnectionState
+import me.marosi.inputs.model.DeviceChoice
 import me.marosi.inputs.model.LauncherSettings
 import me.marosi.inputs.model.Palette
 import me.marosi.inputs.model.ResolvedSource
@@ -312,7 +314,7 @@ fun SourceEditScreen(vm: LauncherViewModel, state: LauncherState, id: String) {
         MissingSource()
         return
     }
-    val keys = listOf("name", "icon", "color", "show", "reset", "input", "detected", "reported", "status")
+    val keys = listOf("device", "show", "name", "icon", "color", "input", "detected", "reported", "status")
     val plan = rememberFocusPlan("edit:$id", vm.focusMemory, keys)
     val automatic = stringResource(R.string.automatic)
     val custom = stringResource(R.string.custom)
@@ -322,29 +324,20 @@ fun SourceEditScreen(vm: LauncherViewModel, state: LauncherState, id: String) {
         description = source.portLabel,
         hero = { SourceAvatar(source.appearance, source.name, 150.dp, dimmed = source.isDisconnected) },
     ) {
+        val override = state.settings.override(id)
+        val device = when (val choice = DeviceChoice.of(source, override, DeviceCatalog.presets)) {
+            DeviceChoice.Automatic -> automatic
+            is DeviceChoice.Preset -> choice.preset.name
+            DeviceChoice.Custom -> custom
+        }
+        // The one-step choice: name, icon and colour together. The rows under "Customise" fine-tune it.
         SettingsRow(
-            title = stringResource(R.string.edit_name),
-            value = if (source.hasCustomName) source.name else "$automatic · ${source.name}",
-            showChevron = true,
-            onClick = { vm.navigate(Screen.Rename(id)) },
-            modifier = plan.item("name"),
-        )
-        SettingsRow(
-            title = stringResource(R.string.edit_icon),
-            value = if (source.hasCustomIcon) custom else automatic,
+            title = stringResource(R.string.edit_device),
+            value = device,
             showChevron = true,
             leading = { RowAvatar(source.appearance, source.name) },
-            onClick = { vm.navigate(Screen.IconPicker(id)) },
-            modifier = plan.item("icon"),
-        )
-        val hasCustomPalette = state.settings.override(id).palette != null
-        SettingsRow(
-            title = stringResource(R.string.edit_color),
-            value = if (hasCustomPalette) custom else automatic,
-            showChevron = true,
-            leading = { PaletteDot(source.appearance.palette) },
-            onClick = { vm.navigate(Screen.ColorPicker(id)) },
-            modifier = plan.item("color"),
+            onClick = { vm.navigate(Screen.DevicePicker(id)) },
+            modifier = plan.item("device"),
         )
         ToggleRow(
             title = stringResource(R.string.edit_show_on_home),
@@ -352,14 +345,33 @@ fun SourceEditScreen(vm: LauncherViewModel, state: LauncherState, id: String) {
             onCheckedChange = { visible -> vm.setHidden(source, hidden = !visible) },
             modifier = plan.item("show"),
         )
+
+        // No pictures here: the result is already shown on the left.
+        SectionHeader(stringResource(R.string.section_customise))
         SettingsRow(
-            title = stringResource(R.string.edit_reset),
-            subtitle = stringResource(R.string.edit_reset_sub, source.detectedName),
-            onClick = {
-                vm.resetSource(id)
-                plan.focus("name")
-            },
-            modifier = plan.item("reset"),
+            title = stringResource(R.string.edit_name),
+            subtitle = source.name,
+            value = if (source.hasCustomName) custom else automatic,
+            showChevron = true,
+            onClick = { vm.navigate(Screen.Rename(id)) },
+            modifier = plan.item("name"),
+        )
+        SettingsRow(
+            title = stringResource(R.string.edit_icon),
+            subtitle = glyphName(source),
+            value = if (override.glyph != null) custom else automatic,
+            showChevron = true,
+            onClick = { vm.navigate(Screen.IconPicker(id)) },
+            modifier = plan.item("icon"),
+        )
+        val hasCustomPalette = override.palette != null
+        SettingsRow(
+            title = stringResource(R.string.edit_color),
+            subtitle = paletteName(source.appearance.palette),
+            value = if (hasCustomPalette) custom else automatic,
+            showChevron = true,
+            onClick = { vm.navigate(Screen.ColorPicker(id)) },
+            modifier = plan.item("color"),
         )
 
         SectionHeader(stringResource(R.string.section_info))
@@ -400,22 +412,44 @@ fun SourceEditScreen(vm: LauncherViewModel, state: LauncherState, id: String) {
     }
 }
 
+/**
+ * The icon described by the device it is drawn for ("PlayStation 5"). Several devices share some
+ * icons, so the input's own name wins when it is one of them.
+ */
+private fun glyphName(source: ResolvedSource): String {
+    val sameGlyph = DeviceCatalog.presets.filter { it.glyph == source.appearance.glyph }
+    val preset = sameGlyph.firstOrNull { it.name.equals(source.name, ignoreCase = true) } ?: sameGlyph.firstOrNull()
+    return preset?.name ?: source.appearance.glyph.name.lowercase().replace('_', ' ').replaceFirstChar(Char::uppercase)
+}
+
+@Composable
+internal fun paletteName(palette: Palette): String = stringResource(
+    when (palette) {
+        Palette.GRAPHITE -> R.string.palette_graphite
+        Palette.MIDNIGHT -> R.string.palette_midnight
+        Palette.OCEAN -> R.string.palette_ocean
+        Palette.EMERALD -> R.string.palette_emerald
+        Palette.CRIMSON -> R.string.palette_crimson
+        Palette.STEEL -> R.string.palette_steel
+        Palette.TANGERINE -> R.string.palette_tangerine
+        Palette.VIOLET -> R.string.palette_violet
+        Palette.MAGENTA -> R.string.palette_magenta
+        Palette.TEAL -> R.string.palette_teal
+        Palette.LIME -> R.string.palette_lime
+        Palette.SKY -> R.string.palette_sky
+        Palette.SILVER -> R.string.palette_silver
+        Palette.SUNSET -> R.string.palette_sunset
+        Palette.INDIGO -> R.string.palette_indigo
+        Palette.GOLD -> R.string.palette_gold
+    },
+)
+
 @Composable
 private fun MissingSource() {
     TwoPaneScreen(
         title = stringResource(R.string.edit_missing),
         hero = { HeroIcon(Icons.Filled.Warning, Palette.GRAPHITE) },
     ) {}
-}
-
-@Composable
-private fun PaletteDot(palette: Palette) {
-    Box(
-        modifier = Modifier
-            .size(36.dp)
-            .clip(CircleShape)
-            .background(Brush.verticalGradient(listOf(palette.topColor, palette.bottomColor))),
-    )
 }
 
 // endregion
@@ -429,15 +463,19 @@ fun RenameScreen(vm: LauncherViewModel, state: LauncherState, id: String) {
         MissingSource()
         return
     }
-    var text by remember {
-        mutableStateOf(TextFieldValue(source.name, selection = TextRange(source.name.length)))
+    // Typing starts only on request, so the keyboard doesn't cover the suggestions straight away.
+    var editing by remember { mutableStateOf(false) }
+    if (editing) {
+        NameEditor(vm, source, onCancel = { editing = false })
+    } else {
+        NameChoices(vm, source, onEdit = { editing = true })
     }
-    val save: () -> Unit = {
-        val trimmed = text.text.trim()
-        val isAutomatic = trimmed.isEmpty() || trimmed == source.detectedName
-        vm.rename(id, if (isAutomatic) null else trimmed)
-        vm.back()
-    }
+}
+
+/** The current name, a way into typing a new one, and names to pick without typing. */
+@Composable
+private fun NameChoices(vm: LauncherViewModel, source: ResolvedSource, onEdit: () -> Unit) {
+    val id = source.id
     val suggestions = buildList {
         add(source.detectedName)
         source.profile?.name?.let(::add)
@@ -445,12 +483,68 @@ fun RenameScreen(vm: LauncherViewModel, state: LauncherState, id: String) {
         addAll(source.source.deviceLabels)
         add(source.source.portLabel)
     }.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
-    val keys = listOf("field", "save") + suggestions.map { "suggestion:$it" }
+    val keys = listOf("edit") + suggestions.map { "suggestion:$it" }
     val plan = rememberFocusPlan("rename:$id", vm.focusMemory, keys)
 
     TwoPaneScreen(
         title = stringResource(R.string.rename_title),
         description = stringResource(R.string.rename_description),
+        hero = { SourceAvatar(source.appearance, source.name, 150.dp) },
+    ) {
+        SettingsRow(
+            title = stringResource(R.string.rename_edit),
+            subtitle = source.name,
+            showChevron = true,
+            onClick = onEdit,
+            modifier = plan.item("edit"),
+        )
+        SectionHeader(stringResource(R.string.rename_suggestions))
+        suggestions.forEach { suggestion ->
+            val isDetected = suggestion == source.detectedName
+            SettingsRow(
+                title = suggestion,
+                value = nameOrigin(source, suggestion),
+                onClick = {
+                    vm.rename(id, if (isDetected) null else suggestion)
+                    vm.back()
+                },
+                modifier = plan.item("suggestion:$suggestion"),
+            )
+        }
+    }
+}
+
+/** Where a suggested name comes from, matching the rows under "Details" on the input's screen. */
+@Composable
+private fun nameOrigin(source: ResolvedSource, name: String): String? {
+    fun same(other: String?) = other?.trim()?.equals(name, ignoreCase = true) == true
+    return when {
+        same(source.source.customLabel) -> stringResource(R.string.name_origin_tv)
+        same(source.profile?.name) -> stringResource(R.string.name_origin_recognised)
+        source.source.deviceLabels.any(::same) -> stringResource(R.string.name_origin_device)
+        same(source.source.portLabel) -> stringResource(R.string.edit_input)
+        else -> null
+    }
+}
+
+/** Typing a name with the remote's keyboard. Back returns to the suggestions without saving. */
+@Composable
+private fun NameEditor(vm: LauncherViewModel, source: ResolvedSource, onCancel: () -> Unit) {
+    BackHandler(onBack = onCancel)
+    var text by remember {
+        mutableStateOf(TextFieldValue(source.name, selection = TextRange(source.name.length)))
+    }
+    val save: () -> Unit = {
+        val trimmed = text.text.trim()
+        val isAutomatic = trimmed.isEmpty() || trimmed == source.detectedName
+        vm.rename(source.id, if (isAutomatic) null else trimmed)
+        vm.back()
+    }
+    val plan = rememberFocusPlan("rename-edit:${source.id}", vm.focusMemory, listOf("field", "save"))
+
+    TwoPaneScreen(
+        title = stringResource(R.string.rename_title),
+        description = stringResource(R.string.rename_edit_description),
         hero = { SourceAvatar(source.appearance, text.text.ifBlank { source.detectedName }, 150.dp) },
     ) {
         NameField(
@@ -461,19 +555,6 @@ fun RenameScreen(vm: LauncherViewModel, state: LauncherState, id: String) {
         )
         Spacer(Modifier.height(8.dp))
         SettingsRow(title = stringResource(R.string.rename_save), onClick = save, modifier = plan.item("save"))
-        SectionHeader(stringResource(R.string.rename_suggestions))
-        suggestions.forEach { suggestion ->
-            val isDetected = suggestion == source.detectedName
-            SettingsRow(
-                title = suggestion,
-                value = if (isDetected) stringResource(R.string.automatic) else null,
-                onClick = {
-                    vm.rename(id, if (isDetected) null else suggestion)
-                    vm.back()
-                },
-                modifier = plan.item("suggestion:$suggestion"),
-            )
-        }
     }
 }
 

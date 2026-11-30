@@ -148,20 +148,4 @@ class DeviceMatcherTest {
         val categoryOrder = DeviceCatalog.presets.map { it.category.ordinal }
         assertEquals(categoryOrder.sorted(), categoryOrder)
     }
-
-    @Test
-    fun `picking an icon offers its name unless it is already used`() {
-        val ps5 = DeviceCatalog.presets.first { it.id == "ps5" }
-        assertEquals("PlayStation 5", ps5.nameToOffer("HDMI 2"))
-        assertNull(ps5.nameToOffer("PlayStation 5"))
-        assertNull(ps5.nameToOffer(" playstation 5 "))
-        assertNull(IconPreset.offerName("  ", "HDMI 1"))
-        assertNull(IconPreset.offerName(null, "HDMI 1"))
-
-        val favourite = DeviceCatalog.genericPresets.first { it.id == "generic_star" }
-        val initials = DeviceCatalog.genericPresets.first { it.id == "generic_monogram" }
-        assertNull(favourite.nameToOffer("HDMI 1"))
-        assertNull(initials.nameToOffer("HDMI 1"))
-        assertEquals("AV", DeviceCatalog.genericPresets.first { it.id == "generic_av" }.nameToOffer("HDMI 1"))
-    }
 }

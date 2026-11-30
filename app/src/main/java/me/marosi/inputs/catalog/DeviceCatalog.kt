@@ -5,6 +5,9 @@ import me.marosi.inputs.model.Palette
 
 enum class DeviceCategory { CONSOLE, HANDHELD, STREAMING, TV_SERVICE, MEDIA, AUDIO, COMPUTER, OTHER }
 
+/** Sections of the icon picker: the device categories, with the controllers split out of the consoles. */
+enum class IconGroup { CONSOLES, CONTROLLERS, HANDHELDS, STREAMING, TV_SERVICE, MEDIA, AUDIO, COMPUTERS, OTHER }
+
 /**
  * A recognisable device. [patterns] are regular expressions matched (as whole words) against the
  * normalised label reported by the TV, see [DeviceMatcher.normalize].
@@ -19,8 +22,8 @@ data class DeviceProfile(
 )
 
 /**
- * A selectable icon in the icon picker: a glyph on a coloured gradient. [suggestedName] is offered as
- * the source name after picking it, or null for icons that do not describe a device.
+ * A device in the "Input look" picker: a glyph on a coloured gradient. Picking it also sets
+ * [suggestedName] as the input's name, or keeps the name when null (icons that are not a device).
  */
 data class IconPreset(
     val id: String,
@@ -29,19 +32,7 @@ data class IconPreset(
     val glyph: Glyph,
     val palette: Palette,
     val suggestedName: String? = name,
-) {
-    /** The name to offer for a source currently called [currentName], or null when there is nothing to offer. */
-    fun nameToOffer(currentName: String): String? = offerName(suggestedName, currentName)
-
-    companion object {
-        fun offerName(suggestedName: String?, currentName: String): String? {
-            val suggestion = suggestedName?.trim().orEmpty()
-            val hasSuggestion = suggestion.isNotEmpty()
-            val isAlreadyCalledThat = suggestion.equals(currentName.trim(), ignoreCase = true)
-            return suggestion.takeIf { hasSuggestion && !isAlreadyCalledThat }
-        }
-    }
-}
+)
 
 /**
  * Known devices, ordered from most to least specific: the first profile whose pattern matches wins.
@@ -163,6 +154,34 @@ object DeviceCatalog {
     val presets: List<IconPreset> by lazy {
         val fromProfiles = profiles.map { IconPreset(it.id, it.name, it.category, it.glyph, it.palette) }
         (fromProfiles + genericPresets).sortedBy { it.category.ordinal }
+    }
+
+    /**
+     * Every icon once, in sections. Each icon goes where the first device drawn with it belongs, in
+     * catalogue order, so the brands stay together (PlayStation, then Xbox, then Nintendo).
+     */
+    val iconGroups: List<Pair<IconGroup, List<Glyph>>> by lazy {
+        val categoryOf = LinkedHashMap<Glyph, DeviceCategory>()
+        presets.forEach { categoryOf.putIfAbsent(it.glyph, it.category) }
+        Glyph.entries.forEach { categoryOf.putIfAbsent(it, DeviceCategory.OTHER) }
+        categoryOf.entries
+            .groupBy({ (glyph, category) -> iconGroup(glyph, category) }, { it.key })
+            .toList()
+            .sortedBy { it.first.ordinal }
+    }
+
+    private fun iconGroup(glyph: Glyph, category: DeviceCategory): IconGroup = when {
+        glyph.name.startsWith("GAMEPAD") -> IconGroup.CONTROLLERS
+        else -> when (category) {
+            DeviceCategory.CONSOLE -> IconGroup.CONSOLES
+            DeviceCategory.HANDHELD -> IconGroup.HANDHELDS
+            DeviceCategory.STREAMING -> IconGroup.STREAMING
+            DeviceCategory.TV_SERVICE -> IconGroup.TV_SERVICE
+            DeviceCategory.MEDIA -> IconGroup.MEDIA
+            DeviceCategory.AUDIO -> IconGroup.AUDIO
+            DeviceCategory.COMPUTER -> IconGroup.COMPUTERS
+            DeviceCategory.OTHER -> IconGroup.OTHER
+        }
     }
 
     private fun device(
