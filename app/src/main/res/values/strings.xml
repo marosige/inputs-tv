@@ -196,6 +196,16 @@
     <string name="debug_guide_step_section">Scroll down to Debugging.</string>
     <string name="debug_guide_step_turn_on">Turn on USB debugging (on some TVs it\'s Network or Wireless debugging).</string>
     <string name="debug_guide_step_confirm">Confirm with OK if the TV asks.</string>
+    <string name="consent_title">About the remote buttons service</string>
+    <string name="consent_description">Inputs uses an Android accessibility service so the remote\'s Home and Source buttons can open it. Please read what it does before you turn it on.</string>
+    <string name="consent_does_title">What it does</string>
+    <string name="consent_does">When you press Home or Source on the remote, it opens Inputs. If you turn on “Open when the TV turns on” or “Replace the TV home screen”, it also opens Inputs at those moments.</string>
+    <string name="consent_sees_title">What it can see</string>
+    <string name="consent_sees">Only presses of the Home and Source buttons, and the name of the app in front. It doesn\'t read what\'s on the screen, what you watch, or anything you type.</string>
+    <string name="consent_data_title">What happens to that information</string>
+    <string name="consent_data">Nothing. It is not stored, sent or shared, and Inputs has no account or analytics. You can turn the service off at any time in the TV\'s accessibility settings.</string>
+    <string name="consent_agree">Agree and continue</string>
+    <string name="consent_decline">Not now</string>
     <string name="hb_requires_service">Turn on the remote buttons service first.</string>
     <string name="hb_adb_title">Set up from a computer</string>
     <string name="ai_setup">Set up with an AI assistant</string>

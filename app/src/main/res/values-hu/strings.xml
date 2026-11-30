@@ -196,6 +196,16 @@
     <string name="debug_guide_step_section">Görgess le a Hibakeresés részhez.</string>
     <string name="debug_guide_step_turn_on">Kapcsold be az USB-hibakeresést (egyes TV-ken Hálózati vagy Vezeték nélküli hibakeresés).</string>
     <string name="debug_guide_step_confirm">Ha a TV rákérdez, hagyd jóvá az OK gombbal.</string>
+    <string name="consent_title">A távirányító-gomb szolgáltatásról</string>
+    <string name="consent_description">Az Inputs egy Android kisegítő szolgáltatást használ, hogy a távirányító Home és Forrás gombja megnyithassa. Mielőtt bekapcsolod, olvasd el, mit csinál.</string>
+    <string name="consent_does_title">Mit csinál</string>
+    <string name="consent_does">Amikor megnyomod a Home vagy a Forrás gombot, megnyitja az Inputs alkalmazást. Ha bekapcsolod a „Megnyitás a TV bekapcsolásakor” vagy „A TV főoldalának lecserélése” opciót, akkor ezekben a helyzetekben is megnyitja.</string>
+    <string name="consent_sees_title">Mit lát</string>
+    <string name="consent_sees">Csak a Home és a Forrás gomb megnyomását, valamint az előtérben lévő app nevét. Nem olvassa a képernyő tartalmát, azt, amit nézel, és semmit, amit beírsz.</string>
+    <string name="consent_data_title">Mi történik ezekkel az adatokkal</string>
+    <string name="consent_data">Semmi. Nem tárolja, nem küldi el és nem osztja meg, és az Inputsnak nincs fiókja vagy analitikája. A szolgáltatást bármikor kikapcsolhatod a TV kisegítő lehetőségei között.</string>
+    <string name="consent_agree">Elfogadom és folytatom</string>
+    <string name="consent_decline">Most nem</string>
     <string name="hb_requires_service">Előbb kapcsold be a távirányító-gomb szolgáltatást.</string>
     <string name="hb_adb_title">Beállítás számítógépről</string>
     <string name="ai_setup">Beállítás AI asszisztenssel</string>

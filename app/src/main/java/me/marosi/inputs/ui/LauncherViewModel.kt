@@ -61,6 +61,7 @@ sealed interface Screen {
     data object HomeButton : Screen { override val key = "homebutton" }
     data object AiSetup : Screen { override val key = "aisetup" }
     data object AdbSetup : Screen { override val key = "adbsetup" }
+    data class RemoteButtonsConsent(val next: RemoteButtonsStep) : Screen { override val key = "consent:$next" }
 }
 
 data class LauncherState(
@@ -80,6 +81,9 @@ data class SystemStatus(
     val isHomeServiceEnabled: Boolean = false,
     val hasStockHome: Boolean = false,
 )
+
+/** Where turning on the remote buttons service continues after the user agrees to it. */
+enum class RemoteButtonsStep { ACCESSIBILITY_SETTINGS, AI_SETUP, TERMINAL_SETUP }
 
 /** A TV settings page the app opened, whose instructions are shown beside it. */
 enum class SettingsGuide { ACCESSIBILITY, ABOUT, DEVELOPER }
@@ -270,7 +274,28 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun openTvSettings() = graph.switcher.openTvSettings(getApplication())
 
-    fun openAccessibilitySettings() {
+    /**
+     * Every way of turning on the remote buttons service starts here. Google Play requires the user
+     * to read what the accessibility service does and agree before being asked to enable it.
+     */
+    fun startRemoteButtonsSetup(step: RemoteButtonsStep) {
+        if (state.value.settings.remoteButtonsConsent) continueRemoteButtonsSetup(step)
+        else navigate(Screen.RemoteButtonsConsent(step))
+    }
+
+    fun acceptRemoteButtonsConsent(step: RemoteButtonsStep) {
+        updateSettings { it.copy(remoteButtonsConsent = true) }
+        back()
+        continueRemoteButtonsSetup(step)
+    }
+
+    private fun continueRemoteButtonsSetup(step: RemoteButtonsStep) = when (step) {
+        RemoteButtonsStep.ACCESSIBILITY_SETTINGS -> openAccessibilitySettings()
+        RemoteButtonsStep.AI_SETUP -> navigate(Screen.AiSetup)
+        RemoteButtonsStep.TERMINAL_SETUP -> navigate(Screen.AdbSetup)
+    }
+
+    private fun openAccessibilitySettings() {
         _settingsGuide.value = SettingsGuide.ACCESSIBILITY
         graph.switcher.openAccessibilitySettings(getApplication())
     }

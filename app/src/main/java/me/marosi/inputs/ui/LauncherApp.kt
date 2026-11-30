@@ -29,6 +29,7 @@ import me.marosi.inputs.ui.settings.DevicePickerScreen
 import me.marosi.inputs.ui.settings.HomeButtonScreen
 import me.marosi.inputs.ui.settings.IconPickerScreen
 import me.marosi.inputs.ui.settings.RenameScreen
+import me.marosi.inputs.ui.settings.RemoteButtonsConsentScreen
 import me.marosi.inputs.ui.settings.ReorderScreen
 import me.marosi.inputs.ui.settings.SettingsScreen
 import me.marosi.inputs.ui.settings.SolidColorPickerScreen
@@ -87,6 +88,7 @@ fun LauncherApp(viewModel: LauncherViewModel, onExit: () -> Unit) {
                         Screen.SolidColorPicker -> SolidColorPickerScreen(viewModel, state)
                         Screen.AiSetup -> AiSetupScreen(viewModel)
                         Screen.AdbSetup -> AdbSetupScreen(viewModel)
+                        is Screen.RemoteButtonsConsent -> RemoteButtonsConsentScreen(viewModel, screen.next)
                     }
                 }
             }

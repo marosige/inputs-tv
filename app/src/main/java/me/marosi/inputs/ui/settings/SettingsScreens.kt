@@ -90,6 +90,7 @@ import me.marosi.inputs.model.isPhoto
 import me.marosi.inputs.model.photoSource
 import me.marosi.inputs.ui.LauncherState
 import me.marosi.inputs.ui.LauncherViewModel
+import me.marosi.inputs.ui.RemoteButtonsStep
 import me.marosi.inputs.ui.Screen
 import me.marosi.inputs.ui.SettingsGuide
 import me.marosi.inputs.ui.SystemStatus
@@ -935,6 +936,50 @@ private fun clockFormatName(format: ClockFormat): String = stringResource(
 
 // region Home button
 
+/**
+ * What the accessibility service does, shown before any way of turning it on (Google Play's
+ * prominent disclosure). Agreeing continues to the step the user picked; "Not now" goes back.
+ */
+@Composable
+fun RemoteButtonsConsentScreen(vm: LauncherViewModel, next: RemoteButtonsStep) {
+    val plan = rememberFocusPlan("consent", vm.focusMemory, listOf("agree", "decline"))
+    TwoPaneScreen(
+        title = stringResource(R.string.consent_title),
+        description = stringResource(R.string.consent_description),
+        hero = { HeroIcon(Icons.Filled.Home, Palette.GRAPHITE) },
+    ) {
+        listOf(
+            R.string.consent_does_title to R.string.consent_does,
+            R.string.consent_sees_title to R.string.consent_sees,
+            R.string.consent_data_title to R.string.consent_data,
+        ).forEach { (title, text) ->
+            Text(
+                text = stringResource(title),
+                style = MaterialTheme.typography.titleMedium,
+                color = LauncherColors.TextPrimary,
+                modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp),
+            )
+            Text(
+                text = stringResource(text),
+                style = MaterialTheme.typography.bodyLarge,
+                color = LauncherColors.TextSecondary,
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
+            )
+        }
+        Spacer(Modifier.height(16.dp))
+        SettingsRow(
+            title = stringResource(R.string.consent_agree),
+            onClick = { vm.acceptRemoteButtonsConsent(next) },
+            modifier = plan.item("agree"),
+        )
+        SettingsRow(
+            title = stringResource(R.string.consent_decline),
+            onClick = { vm.back() },
+            modifier = plan.item("decline"),
+        )
+    }
+}
+
 @Composable
 fun HomeButtonScreen(vm: LauncherViewModel, state: LauncherState, system: SystemStatus) {
     WithSettingsGuide(vm) { HomeButtonList(vm, state, system) }
@@ -1051,7 +1096,7 @@ private fun HomeButtonList(vm: LauncherViewModel, state: LauncherState, system: 
             subtitle = stringResource(R.string.hb_service_sub),
             value = stringResource(if (system.isHomeServiceEnabled) R.string.on else R.string.off),
             showChevron = true,
-            onClick = { vm.openAccessibilitySettings() },
+            onClick = { vm.startRemoteButtonsSetup(RemoteButtonsStep.ACCESSIBILITY_SETTINGS) },
             modifier = plan.item("service"),
         )
         ToggleRow(
@@ -1091,14 +1136,14 @@ private fun HomeButtonList(vm: LauncherViewModel, state: LauncherState, system: 
             title = stringResource(R.string.ai_setup),
             subtitle = stringResource(R.string.ai_setup_sub),
             showChevron = true,
-            onClick = { vm.navigate(Screen.AiSetup) },
+            onClick = { vm.startRemoteButtonsSetup(RemoteButtonsStep.AI_SETUP) },
             modifier = plan.item("ai"),
         )
         SettingsRow(
             title = stringResource(R.string.adb_setup),
             subtitle = stringResource(R.string.adb_setup_sub),
             showChevron = true,
-            onClick = { vm.navigate(Screen.AdbSetup) },
+            onClick = { vm.startRemoteButtonsSetup(RemoteButtonsStep.TERMINAL_SETUP) },
             modifier = plan.item("adb"),
         )
     }

@@ -33,6 +33,8 @@ data class LauncherSettings(
     val interceptSourceButton: Boolean = true,
     val showOnWake: Boolean = false,
     val replaceStockHome: Boolean = false,
+    /** The user has read what the remote buttons (accessibility) service does and agreed to it. */
+    val remoteButtonsConsent: Boolean = false,
     val clockFormat: ClockFormat = ClockFormat.SYSTEM,
     val background: HomeBackground = HomeBackground.INPUT_COLOR,
     /** A slight blur on photo backgrounds, so the inputs stand out. */
