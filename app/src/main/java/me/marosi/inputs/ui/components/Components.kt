@@ -25,18 +25,22 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -45,13 +49,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.zIndex
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Icon
 import androidx.tv.material3.LocalContentColor
@@ -84,17 +88,45 @@ class FocusPlan internal constructor(private val onFocused: (String) -> Unit) {
             if (isUserFocus) onFocused(key)
         }
 
+    /** True only if the item actually took focus (it may not be attached or focusable yet). */
     fun focus(key: String?): Boolean {
         val requester = key?.let { requesters[it] } ?: return false
-        return runCatching { requester.requestFocus() }.isSuccess
+        return runCatching { requester.requestFocus(FocusDirection.Enter) }.getOrDefault(false)
     }
 
-    internal fun settleOn(key: String) {
-        focus(key)
-        onFocused(key)
-        settled = true
+    internal fun settleOn(key: String): Boolean {
+        val focused = focus(key)
+        if (focused) {
+            onFocused(key)
+            settled = true
+        }
+        return focused
     }
 }
+
+/**
+ * Whether an item has focus. Uses the focus system as well as the Surface's interaction source,
+ * because focus placed on a freshly shown screen can arrive without a focus interaction, which
+ * left the row focused but not drawn as focused.
+ */
+@Composable
+fun rememberFocusedState(interactionSource: MutableInteractionSource): FocusedState {
+    val fromInteraction by interactionSource.collectIsFocusedAsState()
+    val state = remember { FocusedState() }
+    state.fromInteraction = fromInteraction
+    return state
+}
+
+@Stable
+class FocusedState {
+    internal var fromFocusSystem by mutableStateOf(false)
+    internal var fromInteraction by mutableStateOf(false)
+    val value: Boolean get() = fromFocusSystem || fromInteraction
+}
+
+fun Modifier.trackFocus(state: FocusedState): Modifier = onFocusChanged { state.fromFocusSystem = it.isFocused }
+
+private const val SETTLE_ATTEMPTS = 30
 
 @Composable
 fun rememberFocusPlan(
@@ -112,7 +144,13 @@ fun rememberFocusPlan(
         withFrameNanos { }
         val remembered = memory[memoryKey]?.takeIf { it in keys }
         val preferred = currentFallback?.takeIf { it in keys }
-        plan.settleOn(remembered ?: preferred ?: keys.first())
+        val target = remembered ?: preferred ?: keys.first()
+        // Right after a screen change the item may not accept focus yet, so try for a few frames.
+        repeat(SETTLE_ATTEMPTS) {
+            if (plan.settleOn(target)) return@LaunchedEffect
+            withFrameNanos { }
+        }
+        plan.settleOn(keys.first())
     }
     return plan
 }
@@ -198,17 +236,17 @@ fun SettingsRow(
     trailing: (@Composable (focused: Boolean) -> Unit)? = null,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
-    val focused by interactionSource.collectIsFocusedAsState()
+    val focused = rememberFocusedState(interactionSource)
     Surface(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.trackFocus(focused).fillMaxWidth(),
         interactionSource = interactionSource,
         shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(14.dp)),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1.02f),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = Color.Transparent,
-            contentColor = LauncherColors.TextPrimary,
+            containerColor = if (focused.value) LauncherColors.RowFocused else Color.Transparent,
+            contentColor = if (focused.value) LauncherColors.RowFocusedText else LauncherColors.TextPrimary,
             focusedContainerColor = LauncherColors.RowFocused,
             focusedContentColor = LauncherColors.RowFocusedText,
             pressedContainerColor = LauncherColors.RowFocused.copy(alpha = 0.85f),
@@ -247,7 +285,7 @@ fun SettingsRow(
             }
             if (trailing != null) {
                 Spacer(Modifier.width(16.dp))
-                trailing(focused)
+                trailing(focused.value)
             }
             if (showChevron) {
                 Spacer(Modifier.width(8.dp))
@@ -376,7 +414,8 @@ fun AvatarTile(
     labelMaxLines: Int = 1,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
-    val focused by interactionSource.collectIsFocusedAsState()
+    val focusedState = rememberFocusedState(interactionSource)
+    val focused = focusedState.value
     val ringGap = (avatarSize.value * 0.075f).coerceAtLeast(6f).dp
     val surfaceSize = avatarSize + ringGap * 2
     val lift by animateDpAsState(if (lifted) (-14).dp else 0.dp, label = "lift")
@@ -390,7 +429,7 @@ fun AvatarTile(
         Box {
             Surface(
                 onClick = onClick,
-                modifier = modifier.size(surfaceSize),
+                modifier = modifier.trackFocus(focusedState).size(surfaceSize),
                 interactionSource = interactionSource,
                 shape = ClickableSurfaceDefaults.shape(CircleShape),
                 scale = ClickableSurfaceDefaults.scale(focusedScale = if (lifted) 1.16f else 1.1f),
