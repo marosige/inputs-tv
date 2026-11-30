@@ -71,8 +71,8 @@
     <string name="color_plum">Plum</string>
     <string name="color_wine">Wine</string>
     <string name="color_bronze">Bronze</string>
-    <string name="bg_input_color">Input color (default)</string>
-    <string name="bg_input_color_sub">Graphite, softly tinted with the color of the selected input.</string>
+    <string name="bg_input_color">Input colour (default)</string>
+    <string name="bg_input_color_sub">Graphite, softly tinted with the colour of the selected input.</string>
     <string name="bg_random">Random photo</string>
     <string name="bg_random_sub">Each time the home screen opens, one of the photos below, picked at random.</string>
     <string name="bg_bing">Bing photo of the day</string>
