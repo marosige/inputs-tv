@@ -54,6 +54,10 @@ class MainActivity : ComponentActivity() {
             val demo = intent.getBooleanExtra(EXTRA_DEMO, false)
             viewModel.updateSettings { it.copy(demoMode = demo) }
         }
+        if (intent.component?.className == HOME_BUTTON_SETTINGS_ALIAS) {
+            viewModel.openHomeButtonSettings()
+            return
+        }
         val isHomeLaunch = isHomeLaunch(intent)
         if (isHomeLaunch) HomeGuard.stockHomeAllowed = false
         viewModel.onHomeRequested()
@@ -71,6 +75,12 @@ class MainActivity : ComponentActivity() {
     }
 
     companion object {
+        /**
+         * The activity alias the accessibility service names as its settings activity, so the
+         * service's settings button in the TV's accessibility settings opens Settings › Remote buttons.
+         */
+        const val HOME_BUTTON_SETTINGS_ALIAS = "me.marosi.inputs.HomeButtonSettings"
+
         const val EXTRA_FROM_HOME_BUTTON = "me.marosi.inputs.extra.FROM_HOME_BUTTON"
 
         /** `adb shell am start -n me.marosi.inputs/.MainActivity --ez demo true` */

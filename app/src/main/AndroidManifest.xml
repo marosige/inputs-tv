@@ -67,6 +67,13 @@
             </intent-filter>
         </activity>
 
+        <!-- Opened by the service's settings button in the TV's accessibility settings; shows Settings › Remote buttons. -->
+        <activity-alias
+            android:name=".HomeButtonSettings"
+            android:exported="true"
+            android:label="@string/accessibility_label"
+            android:targetActivity=".MainActivity" />
+
         <service
             android:name=".service.HomeButtonService"
             android:exported="false"

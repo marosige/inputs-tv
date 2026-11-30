@@ -7,4 +7,4 @@
     android:canRetrieveWindowContent="false"
     android:description="@string/accessibility_description"
     android:notificationTimeout="100"
-    android:settingsActivity="me.marosi.inputs.MainActivity" />
+    android:settingsActivity="me.marosi.inputs.HomeButtonSettings" />

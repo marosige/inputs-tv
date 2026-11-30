@@ -24,6 +24,8 @@ import kotlinx.coroutines.launch
  *
  * - short press Home: open this launcher;
  * - long press Home: open the TV's own home screen (the system long-press action is lost otherwise);
+ * - the remote's Source button (KEYCODE_TV_INPUT): open this launcher; pressed again while it's in
+ *   front, the key goes through, so the TV's own input list still opens;
  * - optionally bring the launcher back whenever the TV's own home screen appears, or when the TV wakes.
  */
 class HomeButtonService : AccessibilityService() {
@@ -35,6 +37,13 @@ class HomeButtonService : AccessibilityService() {
     private var screenOnReceiver: BroadcastReceiver? = null
     private val handler = Handler(Looper.getMainLooper())
     private var homeLongPressed = false
+
+    /** The app whose window is in front, from the window events this service already receives. */
+    @Volatile
+    private var foregroundPackage: String? = null
+
+    /** Whether the last Source key press was passed through, so its UP goes through too. */
+    private var sourceKeyPassedThrough = false
 
     // Key repeats are synthesised after the accessibility filter, so a held key only ever arrives
     // here as one DOWN and one UP: detect the long press with a timer instead.
@@ -55,6 +64,7 @@ class HomeButtonService : AccessibilityService() {
     }
 
     override fun onKeyEvent(event: KeyEvent): Boolean {
+        if (event.keyCode == KeyEvent.KEYCODE_TV_INPUT) return onSourceKey(event)
         val isHomeKey = event.keyCode == KeyEvent.KEYCODE_HOME
         if (!isHomeKey || !settings.interceptHomeButton) return false
         when (event.action) {
@@ -77,8 +87,27 @@ class HomeButtonService : AccessibilityService() {
         return true
     }
 
+    /** The Source key opens this launcher, unless it's already in front: then the TV handles it. */
+    private fun onSourceKey(event: KeyEvent): Boolean {
+        if (!settings.interceptSourceButton) return false
+        when (event.action) {
+            KeyEvent.ACTION_DOWN -> {
+                if (event.repeatCount > 0) return !sourceKeyPassedThrough
+                sourceKeyPassedThrough = foregroundPackage == packageName
+                if (sourceKeyPassedThrough) return false
+            }
+            KeyEvent.ACTION_UP -> {
+                if (sourceKeyPassedThrough) return false
+                HomeGuard.stockHomeAllowed = false
+                showLauncher()
+            }
+        }
+        return true
+    }
+
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
         val isWindowChange = event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
+        if (isWindowChange) event.packageName?.toString()?.let { foregroundPackage = it }
         if (!isWindowChange || !settings.replaceStockHome) return
         val pkg = event.packageName?.toString() ?: return
         val isStockHome = pkg in stockHomePackages

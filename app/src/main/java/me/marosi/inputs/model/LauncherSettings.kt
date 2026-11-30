@@ -30,6 +30,7 @@ data class LauncherSettings(
     val showTunerInputs: Boolean = false,
     val demoMode: Boolean = false,
     val interceptHomeButton: Boolean = true,
+    val interceptSourceButton: Boolean = true,
     val showOnWake: Boolean = false,
     val replaceStockHome: Boolean = false,
     val clockFormat: ClockFormat = ClockFormat.SYSTEM,

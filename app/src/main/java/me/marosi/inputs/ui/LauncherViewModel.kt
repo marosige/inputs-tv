@@ -3,6 +3,9 @@ package me.marosi.inputs.ui
 import android.app.Application
 import android.content.ComponentName
 import android.content.Intent
+import android.database.ContentObserver
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -64,7 +67,7 @@ data class SystemStatus(
 )
 
 /** A TV settings page the app opened, whose instructions are shown beside it. */
-enum class SettingsGuide { ABOUT, DEVELOPER }
+enum class SettingsGuide { ACCESSIBILITY, ABOUT, DEVELOPER }
 
 class LauncherViewModel(application: Application) : AndroidViewModel(application) {
     private val graph = application.appGraph
@@ -106,10 +109,27 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private var countdownJob: Job? = null
     private var countdownToken = 0L
 
+    /**
+     * Picks up the remote buttons service being turned on or off while the app stays in front, such as
+     * when an AI assistant or the user runs the adb command during the computer setup.
+     */
+    private val accessibilityObserver = object : ContentObserver(Handler(Looper.getMainLooper())) {
+        override fun onChange(selfChange: Boolean) = refreshSystemStatus()
+    }
+
     init {
         viewModelScope.launch {
             state.collect { maybeStartCountdown(it) }
         }
+        application.contentResolver.registerContentObserver(
+            Settings.Secure.getUriFor(Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES),
+            false,
+            accessibilityObserver,
+        )
+    }
+
+    override fun onCleared() {
+        getApplication<Application>().contentResolver.unregisterContentObserver(accessibilityObserver)
     }
 
     // region Navigation
@@ -139,6 +159,16 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         graph.sources.refresh()
         maybeStartCountdown(state.value)
         _homeVisits.value += 1
+    }
+
+    /** Opened from the service's settings button in the TV's accessibility settings: Settings › Remote buttons. */
+    fun openHomeButtonSettings() {
+        cancelCountdown()
+        autoSelectArmed = false
+        closeSettingsGuide()
+        // Start from the top of the screen rather than wherever focus was on an earlier visit.
+        focusMemory.remove(Screen.HomeButton.key)
+        _backStack.value = listOf(Screen.Home, Screen.Settings, Screen.HomeButton)
     }
 
     fun onUserInteraction() {
@@ -183,7 +213,10 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun openTvSettings() = graph.switcher.openTvSettings(getApplication())
 
-    fun openAccessibilitySettings() = graph.switcher.openAccessibilitySettings(getApplication())
+    fun openAccessibilitySettings() {
+        _settingsGuide.value = SettingsGuide.ACCESSIBILITY
+        graph.switcher.openAccessibilitySettings(getApplication())
+    }
 
     fun closeSettingsGuide() {
         _settingsGuide.value = null

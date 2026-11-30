@@ -45,9 +45,7 @@
     <string name="clock_12h">12-hour (AM/PM)</string>
     <string name="clock_24h">24-hour</string>
     <string name="clock_description">How the time in the top corner of the home screen is shown.</string>
-    <string name="home_button">Home button</string>
-    <string name="home_button_active">Set up</string>
-    <string name="home_button_inactive">Not set up</string>
+    <string name="home_button">Remote buttons</string>
     <string name="section_more">More</string>
     <string name="section_options">Options</string>
     <string name="section_tv">TV</string>
@@ -101,21 +99,27 @@
     <string name="category_other">Generic</string>
 
     <!-- Remote buttons -->
-    <string name="hb_description">Make the Home button on the remote open this launcher.</string>
+    <string name="hb_description">Make the Home and Source buttons on the remote open this launcher.</string>
     <string name="hb_default_home">Default home app</string>
     <string name="hb_default_home_sub">Works on TVs that let you change the home app. Many Google TV devices don\'t.</string>
     <string name="hb_default_home_yes">This launcher</string>
     <string name="hb_default_home_no">Other app</string>
-    <string name="hb_service">Home button service</string>
-    <string name="hb_service_sub">Accessibility service that catches the Home button. Needed on Google TV.</string>
+    <string name="hb_service">Remote buttons service</string>
+    <string name="hb_service_sub">Accessibility service that catches the Home and Source buttons. Needed on Google TV.</string>
     <string name="on">On</string>
     <string name="off">Off</string>
     <string name="hb_intercept">Open on Home press</string>
     <string name="hb_intercept_sub">Short press opens this launcher. Long press still opens the TV\'s own home.</string>
+    <string name="hb_inputs_key">Open on Source button</string>
+    <string name="hb_inputs_key_sub">The remote\'s Source button opens this launcher. Press it again for the TV\'s own list.</string>
     <string name="hb_wake">Open when the TV turns on</string>
     <string name="hb_wake_sub">Show the list of inputs right after power-on.</string>
     <string name="hb_replace">Replace the TV home screen</string>
     <string name="hb_replace_sub">Whenever the TV\'s own home appears, show this launcher instead.</string>
+    <string name="a11y_guide_title">Turn on %1$s</string>
+    <string name="a11y_guide_step_services">Scroll down to Services.</string>
+    <string name="a11y_guide_step_select">Select %1$s and turn it on.</string>
+    <string name="a11y_guide_step_confirm">Confirm the warning with OK.</string>
     <string name="a11y_guide_step_back">Press Back to come back here.</string>
     <string name="dev_guide_title">Turn on developer options</string>
     <string name="dev_guide_step_build">Scroll down to “Android TV OS build” (on some TVs it\'s called Build or Build number).</string>
@@ -125,7 +129,7 @@
     <string name="debug_guide_step_section">Scroll down to Debugging.</string>
     <string name="debug_guide_step_turn_on">Turn on USB debugging (on some TVs it\'s Network or Wireless debugging).</string>
     <string name="debug_guide_step_confirm">Confirm with OK if the TV asks.</string>
-    <string name="hb_requires_service">Turn on the Home button service first.</string>
+    <string name="hb_requires_service">Turn on the remote buttons service first.</string>
     <string name="hb_adb_title">Set up from a computer</string>
     <string name="ai_setup">Set up with an AI assistant</string>
     <string name="ai_setup_sub">Let an AI assistant on your computer, such as Claude Code, do the adb steps for you.</string>
@@ -134,7 +138,7 @@
     <string name="ai_step_developer">2. Turn on debugging</string>
     <string name="ai_step_developer_sub">In Developer options, turn on USB debugging (on some TVs it\'s called Network or Wireless debugging).</string>
     <string name="ai_step_prompt">3. Tell your AI assistant</string>
-    <string name="ai_step_prompt_text">“Set up the Inputs Home button on my TV at %1$s.\n%2$s”</string>
+    <string name="ai_step_prompt_text">“Set up the Inputs remote buttons on my TV at %1$s.\n%2$s”</string>
     <string name="ai_ip_unknown">(the TV\'s IP address)</string>
     <string name="ai_step_allow">4. Allow the connection</string>
     <string name="ai_step_allow_sub">When the TV asks “Allow USB debugging?”, choose Allow.</string>
@@ -143,10 +147,10 @@
     <string name="adb_setup_description">This needs adb installed on your computer (Android SDK Platform-Tools). The computer has to be on the same network as the TV.</string>
     <string name="adb_step_connect">3. Connect</string>
     <string name="adb_step_connect_sub">%1$s, then choose Allow when the TV asks “Allow USB debugging?”.</string>
-    <string name="adb_step_service">4. Turn on the Home button service</string>
+    <string name="adb_step_service">4. Turn on the remote buttons service</string>
     <string name="adb_step_home">5. Make this the home app</string>
 
     <!-- Accessibility service -->
-    <string name="accessibility_label">Inputs Home button</string>
-    <string name="accessibility_description">Opens Inputs when you press Home on the remote. It only reads the Home key and the name of the app in front; nothing is stored or sent anywhere.</string>
+    <string name="accessibility_label">Inputs remote buttons</string>
+    <string name="accessibility_description">Opens Inputs when you press Home or Source on the remote. It only reads those two buttons and the name of the app in front; nothing is stored or sent anywhere.</string>
 </resources>

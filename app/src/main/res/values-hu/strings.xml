@@ -45,9 +45,7 @@
     <string name="clock_12h">12 órás (de./du.)</string>
     <string name="clock_24h">24 órás</string>
     <string name="clock_description">Hogyan jelenjen meg az idő a főoldal jobb felső sarkában.</string>
-    <string name="home_button">Home gomb</string>
-    <string name="home_button_active">Beállítva</string>
-    <string name="home_button_inactive">Nincs beállítva</string>
+    <string name="home_button">Távirányító gombjai</string>
     <string name="section_more">Egyéb</string>
     <string name="section_options">Lehetőségek</string>
     <string name="section_tv">TV</string>
@@ -101,21 +99,27 @@
     <string name="category_other">Általános</string>
 
     <!-- Remote buttons -->
-    <string name="hb_description">A távirányító Home gombja ezt a launchert nyissa meg.</string>
+    <string name="hb_description">A távirányító Home és Forrás (Source) gombja ezt a launchert nyissa meg.</string>
     <string name="hb_default_home">Alapértelmezett főoldal app</string>
     <string name="hb_default_home_sub">Azokon a TV-ken működik, ahol cserélhető a főoldal app. Sok Google TV-n nem.</string>
     <string name="hb_default_home_yes">Ez a launcher</string>
     <string name="hb_default_home_no">Másik app</string>
-    <string name="hb_service">Home gomb szolgáltatás</string>
-    <string name="hb_service_sub">Kisegítő szolgáltatás, ami elkapja a Home gombot. Google TV-n erre van szükség.</string>
+    <string name="hb_service">Távirányító-gomb szolgáltatás</string>
+    <string name="hb_service_sub">Kisegítő szolgáltatás, ami elkapja a Home és a Forrás gombot. Google TV-n erre van szükség.</string>
     <string name="on">Be</string>
     <string name="off">Ki</string>
     <string name="hb_intercept">Megnyitás Home gombra</string>
     <string name="hb_intercept_sub">Rövid nyomás: ez a launcher. Hosszú nyomás: a TV saját főoldala.</string>
+    <string name="hb_inputs_key">Megnyitás a Forrás gombra</string>
+    <string name="hb_inputs_key_sub">A távirányító Forrás (Source) gombja ezt a launchert nyitja meg. Újra megnyomva a TV saját listája jön fel.</string>
     <string name="hb_wake">Megnyitás a TV bekapcsolásakor</string>
     <string name="hb_wake_sub">Bekapcsolás után rögtön a bemenetek listája jelenik meg.</string>
     <string name="hb_replace">A TV főoldalának lecserélése</string>
     <string name="hb_replace_sub">Ha megjelenik a TV saját főoldala, helyette ez a launcher jön fel.</string>
+    <string name="a11y_guide_title">Kapcsold be: %1$s</string>
+    <string name="a11y_guide_step_services">Görgess le a Szolgáltatások részhez.</string>
+    <string name="a11y_guide_step_select">Válaszd ki: %1$s, és kapcsold be.</string>
+    <string name="a11y_guide_step_confirm">A figyelmeztetést hagyd jóvá az OK gombbal.</string>
     <string name="a11y_guide_step_back">A Vissza gombbal visszajutsz ide.</string>
     <string name="dev_guide_title">Fejlesztői beállítások bekapcsolása</string>
     <string name="dev_guide_step_build">Görgess le az „Android TV OS build” sorhoz (egyes TV-ken Build vagy Buildszám).</string>
@@ -125,7 +129,7 @@
     <string name="debug_guide_step_section">Görgess le a Hibakeresés részhez.</string>
     <string name="debug_guide_step_turn_on">Kapcsold be az USB-hibakeresést (egyes TV-ken Hálózati vagy Vezeték nélküli hibakeresés).</string>
     <string name="debug_guide_step_confirm">Ha a TV rákérdez, hagyd jóvá az OK gombbal.</string>
-    <string name="hb_requires_service">Előbb kapcsold be a Home gomb szolgáltatást.</string>
+    <string name="hb_requires_service">Előbb kapcsold be a távirányító-gomb szolgáltatást.</string>
     <string name="hb_adb_title">Beállítás számítógépről</string>
     <string name="ai_setup">Beállítás AI asszisztenssel</string>
     <string name="ai_setup_sub">Egy AI asszisztens a számítógépeden, például a Claude Code, elvégzi helyetted az adb lépéseket.</string>
@@ -134,7 +138,7 @@
     <string name="ai_step_developer">2. Hibakeresés bekapcsolása</string>
     <string name="ai_step_developer_sub">A Fejlesztői beállításokban kapcsold be az USB-hibakeresést (egyes TV-ken hálózati vagy vezeték nélküli hibakeresés a neve).</string>
     <string name="ai_step_prompt">3. Írd meg az AI asszisztensnek</string>
-    <string name="ai_step_prompt_text">„Állítsd be az Inputs Home gombját a TV-men: %1$s.\n%2$s”</string>
+    <string name="ai_step_prompt_text">„Állítsd be az Inputs távirányító-gombjait a TV-men: %1$s.\n%2$s”</string>
     <string name="ai_ip_unknown">(a TV IP-címe)</string>
     <string name="ai_step_allow">4. Engedélyezd a kapcsolatot</string>
     <string name="ai_step_allow_sub">Amikor a TV megkérdezi, hogy engedélyezed-e az USB-hibakeresést, válaszd az Engedélyezést.</string>
@@ -143,10 +147,10 @@
     <string name="adb_setup_description">Ehhez telepített adb kell a számítógépeden (Android SDK Platform-Tools). A számítógép legyen ugyanazon a hálózaton, mint a TV.</string>
     <string name="adb_step_connect">3. Csatlakozás</string>
     <string name="adb_step_connect_sub">%1$s, majd válaszd az Engedélyezést, amikor a TV rákérdez az USB-hibakeresésre.</string>
-    <string name="adb_step_service">4. Home gomb szolgáltatás bekapcsolása</string>
+    <string name="adb_step_service">4. Távirányító-gomb szolgáltatás bekapcsolása</string>
     <string name="adb_step_home">5. Legyen ez a főoldal app</string>
 
     <!-- Accessibility service -->
-    <string name="accessibility_label">Inputs Home gomb</string>
-    <string name="accessibility_description">Megnyitja az Inputs alkalmazást, amikor megnyomod a Home gombot. Csak a Home gombot és az előtérben lévő app nevét látja; semmit nem tárol és nem küld el.</string>
+    <string name="accessibility_label">Inputs távirányító-gombok</string>
+    <string name="accessibility_description">Megnyitja az Inputs alkalmazást, amikor megnyomod a Home vagy a Forrás (Source) gombot. Csak ezt a két gombot és az előtérben lévő app nevét látja; semmit nem tárol és nem küld el.</string>
 </resources>

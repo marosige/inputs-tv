@@ -176,7 +176,7 @@ fun SettingsScreen(vm: LauncherViewModel, state: LauncherState, system: SystemSt
         val isHomeButtonSetUp = system.isDefaultHome || system.isHomeServiceEnabled
         SettingsRow(
             title = stringResource(R.string.home_button),
-            value = stringResource(if (isHomeButtonSetUp) R.string.home_button_active else R.string.home_button_inactive),
+            value = stringResource(if (isHomeButtonSetUp) R.string.on else R.string.off),
             showChevron = true,
             onClick = { vm.navigate(Screen.HomeButton) },
             modifier = plan.item("homebutton"),
@@ -632,7 +632,7 @@ private fun clockFormatName(format: ClockFormat): String = stringResource(
 
 @Composable
 fun HomeButtonScreen(vm: LauncherViewModel, state: LauncherState, system: SystemStatus) {
-    HomeButtonList(vm, state, system)
+    WithSettingsGuide(vm) { HomeButtonList(vm, state, system) }
 }
 
 /**
@@ -645,6 +645,20 @@ private fun WithSettingsGuide(vm: LauncherViewModel, content: @Composable () -> 
     val guide by vm.settingsGuide.collectAsStateWithLifecycle()
     when (guide) {
         null -> content()
+        SettingsGuide.ACCESSIBILITY -> {
+            val serviceName = stringResource(R.string.accessibility_label)
+            SettingsGuidePane(
+                icon = Icons.Filled.Home,
+                title = stringResource(R.string.a11y_guide_title, serviceName),
+                lines = numbered(
+                    stringResource(R.string.a11y_guide_step_services),
+                    stringResource(R.string.a11y_guide_step_select, serviceName),
+                    stringResource(R.string.a11y_guide_step_confirm),
+                    stringResource(R.string.a11y_guide_step_back),
+                ),
+                onBack = vm::closeSettingsGuide,
+            )
+        }
         SettingsGuide.ABOUT -> SettingsGuidePane(
             icon = Icons.Filled.Info,
             title = stringResource(R.string.dev_guide_title),
@@ -707,9 +721,11 @@ private fun SettingsGuidePane(icon: ImageVector, title: String, lines: List<Stri
 @Composable
 private fun HomeButtonList(vm: LauncherViewModel, state: LauncherState, system: SystemStatus) {
     val settings = state.settings
-    val keys = listOf("defaulthome", "service", "intercept", "wake", "replace", "ai", "adb")
-    val plan = rememberFocusPlan(Screen.HomeButton.key, vm.focusMemory, keys)
     val needsService = !system.isHomeServiceEnabled
+    // The toggles do nothing without the service, so they're shown disabled (and skipped by focus) until it's on.
+    val serviceKeys = if (needsService) emptyList() else listOf("intercept", "inputs", "wake", "replace")
+    val keys = listOf("defaulthome", "service") + serviceKeys + listOf("ai", "adb")
+    val plan = rememberFocusPlan(Screen.HomeButton.key, vm.focusMemory, keys)
     val requiresService = stringResource(R.string.hb_requires_service)
 
     TwoPaneScreen(
@@ -738,13 +754,23 @@ private fun HomeButtonList(vm: LauncherViewModel, state: LauncherState, system: 
             subtitle = if (needsService) requiresService else stringResource(R.string.hb_intercept_sub),
             checked = settings.interceptHomeButton,
             onCheckedChange = { checked -> vm.updateSettings { it.copy(interceptHomeButton = checked) } },
+            enabled = !needsService,
             modifier = plan.item("intercept"),
+        )
+        ToggleRow(
+            title = stringResource(R.string.hb_inputs_key),
+            subtitle = if (needsService) requiresService else stringResource(R.string.hb_inputs_key_sub),
+            checked = settings.interceptSourceButton,
+            onCheckedChange = { checked -> vm.updateSettings { it.copy(interceptSourceButton = checked) } },
+            enabled = !needsService,
+            modifier = plan.item("inputs"),
         )
         ToggleRow(
             title = stringResource(R.string.hb_wake),
             subtitle = if (needsService) requiresService else stringResource(R.string.hb_wake_sub),
             checked = settings.showOnWake,
             onCheckedChange = { checked -> vm.updateSettings { it.copy(showOnWake = checked) } },
+            enabled = !needsService,
             modifier = plan.item("wake"),
         )
         ToggleRow(
@@ -752,6 +778,7 @@ private fun HomeButtonList(vm: LauncherViewModel, state: LauncherState, system: 
             subtitle = if (needsService) requiresService else stringResource(R.string.hb_replace_sub),
             checked = settings.replaceStockHome,
             onCheckedChange = { checked -> vm.updateSettings { it.copy(replaceStockHome = checked) } },
+            enabled = !needsService,
             modifier = plan.item("replace"),
         )
         SectionHeader(stringResource(R.string.hb_adb_title))
