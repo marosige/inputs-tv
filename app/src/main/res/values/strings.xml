@@ -22,15 +22,15 @@
 
     <!-- Settings -->
     <string name="settings_title">Settings</string>
-    <string name="settings_description">Name, icon, order and visibility of your sources, plus automatic selection.</string>
-    <string name="section_sources">Sources</string>
+    <string name="settings_description">Name, icon, order and visibility of your inputs, plus automatic selection.</string>
+    <string name="section_sources">Inputs</string>
     <string name="source_hidden">Hidden</string>
-    <string name="settings_reorder">Reorder sources</string>
+    <string name="settings_reorder">Reorder inputs</string>
     <string name="settings_reorder_sub">Choose the order on the home screen, independent of HDMI numbers.</string>
     <string name="section_auto">Automatic selection</string>
     <string name="auto_enabled">Switch automatically</string>
-    <string name="auto_enabled_sub">When the home screen appears, a countdown switches to the default source. Any button cancels it.</string>
-    <string name="auto_default">Default source</string>
+    <string name="auto_enabled_sub">When the home screen appears, a countdown switches to the default input. Any button cancels it.</string>
+    <string name="auto_default">Default input</string>
     <string name="auto_delay">Countdown</string>
     <string name="auto_only_connected">Only when it\'s on</string>
     <string name="auto_only_connected_sub">Skip the countdown if the TV reports the device as off or disconnected.</string>
@@ -71,13 +71,13 @@
     <string name="edit_reported">Reported by the device</string>
     <string name="edit_status">Status</string>
     <string name="not_recognised">Not recognised</string>
-    <string name="edit_missing">This source is no longer available.</string>
+    <string name="edit_missing">This input is no longer available.</string>
     <string name="edit_hint">Names and icons are detected from what the connected device reports over HDMI-CEC. Everything here can be changed.</string>
     <string name="rename_title">Name</string>
     <string name="rename_description">Type a name with the remote or pick a suggestion.</string>
     <string name="rename_save">Save</string>
     <string name="rename_suggestions">Suggestions</string>
-    <string name="default_description">The source picked automatically when the countdown finishes.</string>
+    <string name="default_description">The input picked automatically when the countdown finishes.</string>
     <string name="delay_description">How long the home screen waits before switching.</string>
 
     <!-- Pickers -->
@@ -89,7 +89,7 @@
     <string name="name_prompt_keep">Keep current name</string>
     <string name="colors_title_for">Colour for %1$s</string>
     <string name="colors_description">Background of the avatar.</string>
-    <string name="reorder_hint_idle">Select a source with OK to move it</string>
+    <string name="reorder_hint_idle">Select an input with OK to move it</string>
     <string name="reorder_hint_moving">Move with ◀ ▶ · Press OK to drop</string>
     <string name="category_console">Game consoles</string>
     <string name="category_handheld">Handhelds and PC handhelds</string>
@@ -113,7 +113,7 @@
     <string name="hb_intercept">Open on Home press</string>
     <string name="hb_intercept_sub">Short press opens this launcher. Long press still opens the TV\'s own home.</string>
     <string name="hb_wake">Open when the TV turns on</string>
-    <string name="hb_wake_sub">Show the source list right after power-on.</string>
+    <string name="hb_wake_sub">Show the list of inputs right after power-on.</string>
     <string name="hb_replace">Replace the TV home screen</string>
     <string name="hb_replace_sub">Whenever the TV\'s own home appears, show this launcher instead.</string>
     <string name="hb_requires_service">Turn on the Home button service first.</string>
