@@ -54,5 +54,6 @@ Some TVs turn accessibility services off after a firmware update; then just do i
 
 - [For developers](docs/DEVELOPERS.md): building, demo mode, how it works.
 - [For AI assistants](docs/AI_SETUP.md): the adb steps to set up the Home and Source buttons.
+- [Privacy policy](docs/PRIVACY.md).
 
 MIT licensed. Product names are only used to describe devices; all icons are original artwork.
