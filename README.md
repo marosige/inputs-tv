@@ -4,6 +4,8 @@
 appear big and centred: PlayStation, Apple TV, the cable box. Pick one and the TV switches to it.
 No rows of apps, no ads, nothing to get lost in.
 
+![Inputs home screen](docs/play-store/screenshot-1-home.png)
+
 > **AI assistant setting this up on someone's TV?** Follow [docs/AI_SETUP.md](docs/AI_SETUP.md).
 
 ## What it does
