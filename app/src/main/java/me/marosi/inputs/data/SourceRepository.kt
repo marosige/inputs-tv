@@ -5,6 +5,7 @@ import android.media.tv.TvInputInfo
 import android.media.tv.TvInputManager
 import android.os.Handler
 import android.os.Looper
+import me.marosi.inputs.R
 import me.marosi.inputs.model.ConnectionState
 import me.marosi.inputs.model.SourceKind
 import me.marosi.inputs.model.TvSource
@@ -13,29 +14,43 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onSubscription
 import kotlinx.coroutines.launch
 
-/** Provides the TV's inputs, or a fixed demo set when demo mode is on (emulators have no HDMI). */
+/**
+ * Provides the TV's inputs, or a fixed demo set when demo mode is on (emulators have no HDMI),
+ * followed by the TV's own home screen.
+ */
 class SourceRepository(
     context: Context,
     settingsRepository: SettingsRepository,
+    private val switcher: InputSwitcher,
 ) {
     private val appContext = context.applicationContext
     private val tvInputManager: TvInputManager? = appContext.getSystemService(TvInputManager::class.java)
     private val refreshRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
+    /** Null if there's no other home app. Checked again on every refresh, so its label follows the TV's language. */
+    private val tvHome: Flow<TvSource?> = refreshRequests
+        .onSubscription { emit(Unit) }
+        .map { if (switcher.stockHomeComponent() != null) TvHomeSource.create(appContext.getString(R.string.tv_home_name)) else null }
+        .distinctUntilChanged()
+
     @OptIn(ExperimentalCoroutinesApi::class)
-    val sources: Flow<List<TvSource>> = settingsRepository.settings
+    private val inputs: Flow<List<TvSource>> = settingsRepository.settings
         .map { it.demoMode to it.showTunerInputs }
         .distinctUntilChanged()
         .flatMapLatest { (demoMode, includeTuners) ->
             if (demoMode) flowOf(DemoSources.all) else tvInputs(includeTuners)
         }
+
+    val sources: Flow<List<TvSource>> = combine(inputs, tvHome) { inputs, tvHome -> inputs + listOfNotNull(tvHome) }
 
     val isTvInputFrameworkAvailable: Boolean get() = tvInputManager != null
 
@@ -99,7 +114,7 @@ class SourceRepository(
             deviceLabels = deviceLabels,
             connection = connectionOf(manager, root, children),
             isPassthrough = root.isPassthroughInput,
-            hiddenBySystem = runCatching { root.isHidden(appContext) }.getOrDefault(false),
+            hiddenByDefault = runCatching { root.isHidden(appContext) }.getOrDefault(false),
         )
     }
 
@@ -140,6 +155,21 @@ class SourceRepository(
             SourceKind.TUNER -> 2
             else -> 1
         }
+}
+
+/** The TV's own home screen as a choice next to the inputs. Off until the user turns it on in Settings. */
+object TvHomeSource {
+    const val ID = "tv:home"
+
+    fun create(label: String): TvSource = TvSource(
+        id = ID,
+        kind = SourceKind.TV_HOME,
+        portLabel = label,
+        // Always available, so "Only when it's on" never keeps it from being selected automatically.
+        connection = ConnectionState.CONNECTED,
+        isPassthrough = false,
+        hiddenByDefault = true,
+    )
 }
 
 object DemoSources {

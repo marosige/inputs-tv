@@ -69,6 +69,7 @@ object SourceGlyphs {
         Glyph.HANDHELD_GRIPS -> handheldGrips()
         Glyph.SOUNDBAR -> soundbar()
         Glyph.TABLET -> tablet()
+        Glyph.HOUSE -> house()
     }
 
     private fun consoleTower() = glyph("console_tower") {
@@ -452,6 +453,15 @@ object SourceGlyphs {
         }
         fill { polygon(*points) }
         stroke(width = 2f) { polygon(*points) }
+    }
+
+    private fun house() = glyph("house") {
+        fill(alpha = 0.72f) { rect(32f, 9f, 36.2f, 19f) }
+        fill {
+            polygon(11f, 24.4f, 24f, 12.8f, 37f, 24.4f, 37f, 41f, 11f, 41f)
+            roundRect(19.8f, 28f, 28.2f, 41f, 1.2f)
+        }
+        stroke(width = 3.4f) { moveTo(6.5f, 24.2f); lineTo(24f, 8.6f); lineTo(41.5f, 24.2f) }
     }
 
     private fun consoleSlabTriple() = glyph("console_slab_triple") {

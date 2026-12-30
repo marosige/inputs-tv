@@ -20,6 +20,11 @@
     <string name="demo_switch_toast">Demo mode: this would switch to %1$s. Turn demo mode off in Settings to use your real inputs.</string>
     <string name="switch_failed_toast">Could not switch to %1$s on this TV</string>
 
+    <!-- The TV's own home screen, as a choice next to the inputs -->
+    <string name="tv_home_name">TV home screen</string>
+    <string name="tv_home_summary">The TV\'s own apps</string>
+    <string name="tv_home_description">Opens the TV\'s own home screen with its apps. Show it next to your inputs, and you can also make it the default for automatic selection.</string>
+
     <!-- Settings -->
     <string name="settings_title">Settings</string>
     <string name="settings_description">Name, icon, order and visibility of your inputs, plus automatic selection.</string>

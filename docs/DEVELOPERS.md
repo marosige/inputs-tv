@@ -21,7 +21,7 @@ Deck and an empty port), turn on **Settings → Demo mode** (at the bottom), or:
 adb shell am start -n me.marosi.inputs/.MainActivity --ez demo true
 ```
 
-In demo mode, choosing an input only shows a toast.
+In demo mode, choosing an input only shows a toast (except “TV home screen”, which really opens).
 
 ## How it works
 
@@ -32,6 +32,10 @@ In demo mode, choosing an input only shows a toast.
   state comes from `getInputState`.
 - **Switching** sends `ACTION_VIEW` with `TvContract.buildChannelUriForPassthroughInput(inputId)`,
   which the TV's Live TV / input app handles. If that fails, the TV's input app is opened directly.
+- **TV home screen.** The stock launcher is added after the inputs as one more source
+  (`TvHomeSource`, `SourceKind.TV_HOME`), hidden until the user turns it on. From there it's treated
+  like any other input: it can be renamed, reordered and be the automatic selection. It's left out
+  when there's no other home app.
 - **Remote buttons.** [`HomeButtonService`](../app/src/main/java/me/marosi/inputs/service/HomeButtonService.kt)
   is an accessibility service with key filtering. It handles `KEYCODE_HOME` (short press opens
   Inputs, long press the stock home) and `KEYCODE_TV_INPUT` (opens Inputs, or goes through when

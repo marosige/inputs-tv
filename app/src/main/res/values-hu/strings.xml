@@ -20,6 +20,11 @@
     <string name="demo_switch_toast">Demó mód: most ide váltana: %1$s. A valódi bemenetekhez kapcsold ki a demó módot a beállításokban.</string>
     <string name="switch_failed_toast">Ezen a TV-n nem sikerült váltani ide: %1$s</string>
 
+    <!-- The TV's own home screen, as a choice next to the inputs -->
+    <string name="tv_home_name">TV főoldal</string>
+    <string name="tv_home_summary">A TV saját appjai</string>
+    <string name="tv_home_description">A TV saját főoldalát nyitja meg az appokkal. Megjelenítheted a bemenetek mellett, és akár az automatikus választás alapértelmezettje is lehet.</string>
+
     <!-- Settings -->
     <string name="settings_title">Beállítások</string>
     <string name="settings_description">A bemenetek neve, ikonja, sorrendje és láthatósága, valamint az automatikus választás.</string>

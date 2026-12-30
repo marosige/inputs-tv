@@ -21,6 +21,7 @@ data class ResolvedSource(
     val id: String get() = source.id
     val connection: ConnectionState get() = source.connection
     val isDisconnected: Boolean get() = source.connection == ConnectionState.DISCONNECTED
+    val isTvHome: Boolean get() = source.kind == SourceKind.TV_HOME
 }
 
 object SourceResolver {
@@ -53,7 +54,7 @@ object SourceResolver {
             appearance = appearance,
             detectedAppearance = detectedAppearance,
             profile = profile,
-            hidden = override.hidden ?: source.hiddenBySystem,
+            hidden = override.hidden ?: source.hiddenByDefault,
             isDefault = settings.defaultSourceId == source.id,
             hasCustomName = customName != null,
             hasCustomIcon = customGlyph != null || customPalette != null,
@@ -69,6 +70,8 @@ object SourceResolver {
         }
 
     fun detectProfile(source: TvSource): DeviceProfile? {
+        // Its label is this app's own text, not the name of a device.
+        if (source.kind == SourceKind.TV_HOME) return null
         val labels = listOf(source.customLabel) + source.deviceLabels + source.portLabel
         val profile = DeviceMatcher.matchFirst(labels)
         val isBuiltInTuner = source.kind == SourceKind.TUNER
@@ -92,6 +95,7 @@ object SourceResolver {
         SourceKind.VGA, SourceKind.DVI, SourceKind.DISPLAY_PORT -> Appearance(Glyph.DESKTOP, Palette.STEEL)
         SourceKind.TUNER -> Appearance(Glyph.ANTENNA, Palette.SILVER)
         SourceKind.OTHER -> Appearance(Glyph.PLAY, Palette.TEAL)
+        SourceKind.TV_HOME -> Appearance(Glyph.HOUSE, Palette.INDIGO)
     }
 }
 

@@ -1,6 +1,6 @@
 package me.marosi.inputs.model
 
-enum class SourceKind { HDMI, COMPONENT, COMPOSITE, SVIDEO, SCART, VGA, DVI, DISPLAY_PORT, TUNER, OTHER }
+enum class SourceKind { HDMI, COMPONENT, COMPOSITE, SVIDEO, SCART, VGA, DVI, DISPLAY_PORT, TUNER, OTHER, TV_HOME }
 
 enum class ConnectionState { CONNECTED, STANDBY, DISCONNECTED, UNKNOWN }
 
@@ -10,6 +10,9 @@ enum class ConnectionState { CONNECTED, STANDBY, DISCONNECTED, UNKNOWN }
  * [id] is the stable hardware input id (the HDMI port), which is what settings are keyed on.
  * [deviceLabels] holds the names of devices detected on that port (HDMI-CEC OSD names such as
  * "PlayStation 5"), which change when another device is plugged in.
+ *
+ * [SourceKind.TV_HOME] is the exception: not a physical input but the TV's own home screen, offered
+ * alongside the inputs.
  */
 data class TvSource(
     val id: String,
@@ -19,5 +22,6 @@ data class TvSource(
     val deviceLabels: List<String> = emptyList(),
     val connection: ConnectionState = ConnectionState.UNKNOWN,
     val isPassthrough: Boolean = true,
-    val hiddenBySystem: Boolean = false,
+    /** Hidden until the user chooses to show it, e.g. because it's hidden in the TV's own settings. */
+    val hiddenByDefault: Boolean = false,
 )

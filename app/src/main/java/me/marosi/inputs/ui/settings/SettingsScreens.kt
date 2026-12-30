@@ -137,7 +137,8 @@ fun SettingsScreen(vm: LauncherViewModel, state: LauncherState, system: SystemSt
         hero = { HeroIcon(Icons.Filled.Settings, Palette.GRAPHITE) },
     ) {
         SectionHeader(stringResource(R.string.section_sources))
-        if (state.all.isEmpty()) {
+        // The TV's own home screen isn't an input, so it doesn't count here.
+        if (state.all.all { it.isTvHome }) {
             SettingsRow(
                 title = stringResource(R.string.empty_title),
                 subtitle = stringResource(R.string.empty_settings_hint),
@@ -498,8 +499,12 @@ private fun LauncherSettings.withAutoSelect(enabled: Boolean, state: LauncherSta
 @Composable
 private fun sourceSummary(source: ResolvedSource): String {
     val parts = buildList {
-        add(source.source.portLabel)
-        add(statusText(source.connection))
+        if (source.isTvHome) {
+            add(stringResource(R.string.tv_home_summary))
+        } else {
+            add(source.source.portLabel)
+            add(statusText(source.connection))
+        }
         if (source.hidden) add(stringResource(R.string.source_hidden))
     }
     return parts.filter { it.isNotBlank() }.distinct().joinToString(" · ")
@@ -527,14 +532,14 @@ fun SourceEditScreen(vm: LauncherViewModel, state: LauncherState, id: String) {
         return
     }
     val keys = listOf("device", "show", "name", "icon") + (if (state.settings.glassIcons) emptyList() else listOf("color")) +
-        listOf("input", "detected", "reported", "status")
+        (if (source.isTvHome) emptyList() else listOf("input", "detected", "reported", "status"))
     val plan = rememberFocusPlan("edit:$id", vm.focusMemory, keys)
     val automatic = stringResource(R.string.automatic)
     val custom = stringResource(R.string.custom)
 
     TwoPaneScreen(
         title = source.name,
-        description = source.portLabel,
+        description = if (source.isTvHome) stringResource(R.string.tv_home_description) else source.portLabel,
         hero = { SourceAvatar(source.appearance, source.name, 150.dp, dimmed = source.isDisconnected) },
     ) {
         val override = state.settings.override(id)
@@ -590,6 +595,8 @@ fun SourceEditScreen(vm: LauncherViewModel, state: LauncherState, id: String) {
             modifier = plan.item("color"),
         )
 
+        // The rest is about the connected device, which the TV's own home screen doesn't have.
+        if (source.isTvHome) return@TwoPaneScreen
         SectionHeader(stringResource(R.string.section_info))
         SettingsRow(
             title = stringResource(R.string.edit_input),
@@ -736,6 +743,7 @@ private fun NameChoices(vm: LauncherViewModel, source: ResolvedSource, onEdit: (
 private fun nameOrigin(source: ResolvedSource, name: String): String? {
     fun same(other: String?) = other?.trim()?.equals(name, ignoreCase = true) == true
     return when {
+        source.isTvHome -> null
         same(source.source.customLabel) -> stringResource(R.string.name_origin_tv)
         same(source.profile?.name) -> stringResource(R.string.name_origin_recognised)
         source.source.deviceLabels.any(::same) -> stringResource(R.string.name_origin_device)

@@ -11,7 +11,7 @@ import android.widget.Toast
 import me.marosi.inputs.R
 import me.marosi.inputs.model.ResolvedSource
 
-/** Switches the TV to an input and opens system screens. */
+/** Switches the TV to an input (or its own home screen) and opens system screens. */
 class InputSwitcher(context: Context) {
     private val appContext = context.applicationContext
     private val packageManager = appContext.packageManager
@@ -22,10 +22,10 @@ class InputSwitcher(context: Context) {
             toast(context, context.getString(R.string.demo_switch_toast, source.name), long = true)
             return true
         }
-        val switched = if (source.source.isPassthrough) {
-            startFirst(context, passthroughIntent(source.id)) || startLiveTvApp(context)
-        } else {
-            startLiveTvApp(context)
+        val switched = when {
+            source.isTvHome -> openStockHome(context)
+            source.source.isPassthrough -> startFirst(context, passthroughIntent(source.id)) || startLiveTvApp(context)
+            else -> startLiveTvApp(context)
         }
         if (!switched) toast(context, context.getString(R.string.switch_failed_toast, source.name))
         return switched

@@ -1,5 +1,6 @@
 package me.marosi.inputs.model
 
+import me.marosi.inputs.data.TvHomeSource
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -117,7 +118,7 @@ class SourceResolverTest {
 
     @Test
     fun `inputs hidden in tv settings start hidden but can be shown`() {
-        val hiddenOnTv = empty.copy(hiddenBySystem = true)
+        val hiddenOnTv = empty.copy(hiddenByDefault = true)
 
         assertTrue(SourceResolver.resolveOne(hiddenOnTv, LauncherSettings()).hidden)
         val shown = LauncherSettings().withOverride("hw3") { it.copy(hidden = false) }
@@ -144,6 +145,35 @@ class SourceResolverTest {
         assertNull(AutoSelectPolicy.target(home, base.copy(defaultSourceId = "hw3")))
         assertEquals("hw3", AutoSelectPolicy.target(home, base.copy(defaultSourceId = "hw3", autoSelectOnlyWhenConnected = false))?.id)
         assertNull(AutoSelectPolicy.target(home, base.copy(defaultSourceId = "gone")))
+    }
+
+    @Test
+    fun `tv home screen is listed last and stays off the home screen until turned on`() {
+        val withTvHome = sources + TvHomeSource.create("TV home screen")
+        val reordered = LauncherSettings(order = listOf("hw3", "hw1"))
+        val all = SourceResolver.resolve(withTvHome, reordered)
+
+        assertEquals(listOf("hw3", "hw1", "hw2", TvHomeSource.ID), all.map { it.id })
+        assertEquals("TV home screen", all.last().name)
+        assertEquals(Glyph.HOUSE, all.last().appearance.glyph)
+        assertNull(all.last().profile)
+        assertFalse(SourceResolver.visibleOnHome(all, reordered).any { it.isTvHome })
+
+        val turnedOn = reordered.withOverride(TvHomeSource.ID) { it.copy(hidden = false) }
+        val shown = SourceResolver.visibleOnHome(SourceResolver.resolve(withTvHome, turnedOn), turnedOn)
+        assertTrue(shown.any { it.isTvHome })
+    }
+
+    @Test
+    fun `tv home screen can be selected automatically once turned on`() {
+        val withTvHome = sources + TvHomeSource.create("TV home screen")
+        val off = LauncherSettings(autoSelectEnabled = true, defaultSourceId = TvHomeSource.ID)
+        val on = off.withOverride(TvHomeSource.ID) { it.copy(hidden = false) }
+        fun target(settings: LauncherSettings) =
+            AutoSelectPolicy.target(SourceResolver.visibleOnHome(SourceResolver.resolve(withTvHome, settings), settings), settings)
+
+        assertNull(target(off))
+        assertEquals(TvHomeSource.ID, target(on)?.id)
     }
 
     @Test

@@ -16,6 +16,9 @@ No rows of apps, no ads, nothing to get lost in.
   Reorder the inputs, hide the ones you don't use.
 - **Switches by itself if you like.** A short countdown can switch to your usual input every time
   the home screen comes up. Any button stops it.
+- **The TV's own apps too, if you want.** The TV's home screen can sit next to your devices as one
+  more input, and even be the one it switches to by itself. Off by default; turn it on under
+  **Settings → TV home screen**.
 - **Nice backgrounds.** A soft glow in the colour of the selected input, a photo of the day (Bing,
   Wikimedia, Google Earth View, NASA, or a random one of these), or a plain colour.
 - **Home and Source buttons.** The remote's Home button (and Source, where the TV allows it) opens

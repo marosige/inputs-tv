@@ -15,8 +15,8 @@ class InputsApp : Application() {
 
 class AppGraph(context: Context) {
     val settings = SettingsRepository(context)
-    val sources = SourceRepository(context, settings)
     val switcher = InputSwitcher(context)
+    val sources = SourceRepository(context, settings, switcher)
     val photos = DailyPhotoRepository(context)
     val updates = UpdateChecker(context)
     val network = NetworkMonitor(context)

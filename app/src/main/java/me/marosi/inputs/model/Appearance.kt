@@ -47,6 +47,7 @@ enum class Glyph {
     HANDHELD_GRIPS,
     SOUNDBAR,
     TABLET,
+    HOUSE,
 }
 
 /** Two-stop gradients (ARGB) used behind the glyphs. Names are persisted, so only add entries. */

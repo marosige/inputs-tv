@@ -265,6 +265,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun switchTo(source: ResolvedSource) {
         cancelCountdown()
         updateSettings { it.copy(lastUsedSourceId = source.id) }
+        // Otherwise "Replace the TV home screen" would bring this launcher straight back.
+        if (source.isTvHome) HomeGuard.stockHomeAllowed = true
         graph.switcher.switchTo(getApplication(), source)
     }
 
@@ -382,8 +384,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun setPalette(id: String, palette: String?) = updateOverride(id) { it.copy(palette = palette) }
 
     fun setHidden(source: ResolvedSource, hidden: Boolean) = updateOverride(source.id) {
-        val matchesSystem = hidden == source.source.hiddenBySystem
-        it.copy(hidden = if (matchesSystem) null else hidden)
+        val matchesDefault = hidden == source.source.hiddenByDefault
+        it.copy(hidden = if (matchesDefault) null else hidden)
     }
 
     fun setDefault(id: String?) = updateSettings { it.copy(defaultSourceId = id) }
